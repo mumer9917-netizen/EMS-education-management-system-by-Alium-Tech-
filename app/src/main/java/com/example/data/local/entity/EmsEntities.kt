@@ -18,6 +18,8 @@ data class InstitutionEntity(
   val enabledModulesCsv: String,
   val createdAt: Long,
   val updatedAt: Long,
+  val principalName: String = "",
+  val logoPath: String = "",
 )
 
 @Entity(
@@ -241,6 +243,11 @@ data class StudentEntity(
   val overallScore: Double,
   val status: String,
   val createdAt: Long,
+  val photoPath: String = "",
+  val monthlyFee: Long = 5000L,
+  val gender: String = "Male",
+  val dateOfBirth: String = "",
+  val address: String = "",
 )
 
 @Entity(

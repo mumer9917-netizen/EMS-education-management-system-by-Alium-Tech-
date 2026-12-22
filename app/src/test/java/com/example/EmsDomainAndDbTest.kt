@@ -25,12 +25,12 @@ class EmsDomainAndDbTest {
   }
 
   @Test
-  fun allFourInstitutionTypes_haveDistinctModulePresets() {
-    assertEquals(4, InstitutionType.entries.size)
+  fun allThreeInstitutionTypes_haveDistinctModulePresets() {
+    assertEquals(3, InstitutionType.entries.size)
     assertTrue(EmsModule.TRANSPORT in InstitutionType.SCHOOL.defaultModules)
     assertTrue(EmsModule.HOSTEL in InstitutionType.COLLEGE.defaultModules)
-    assertTrue(EmsModule.HR_PAYROLL in InstitutionType.UNIVERSITY.defaultModules)
     assertTrue(EmsModule.REPORTS_ANALYTICS in InstitutionType.ACADEMY.defaultModules)
+    assertEquals(InstitutionType.COLLEGE, InstitutionType.fromNameOrDefault("UNIVERSITY"))
   }
 
   @Test

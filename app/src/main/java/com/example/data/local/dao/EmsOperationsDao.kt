@@ -45,6 +45,9 @@ interface EmsOperationsDao {
   @Query("SELECT * FROM attendance_records WHERE institutionId = :institutionId ORDER BY createdAt DESC")
   fun observeAttendance(institutionId: String): Flow<List<AttendanceRecordEntity>>
 
+  @Query("SELECT * FROM attendance_records WHERE institutionId = :institutionId AND personId = :personId")
+  suspend fun getAttendanceForPerson(institutionId: String, personId: String): List<AttendanceRecordEntity>
+
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   suspend fun upsertAttendance(item: AttendanceRecordEntity)
 
@@ -63,6 +66,9 @@ interface EmsOperationsDao {
 
   @Query("SELECT * FROM fee_transactions WHERE institutionId = :institutionId ORDER BY createdAt DESC")
   fun observeFeeTransactions(institutionId: String): Flow<List<FeeTransactionEntity>>
+
+  @Query("SELECT * FROM fee_transactions WHERE institutionId = :institutionId AND billingMonth = :billingMonth")
+  suspend fun getFeeTransactionsByMonth(institutionId: String, billingMonth: String): List<FeeTransactionEntity>
 
   @Query("SELECT * FROM fee_transactions ORDER BY createdAt DESC")
   suspend fun getAllFeeTransactionsSnapshot(): List<FeeTransactionEntity>

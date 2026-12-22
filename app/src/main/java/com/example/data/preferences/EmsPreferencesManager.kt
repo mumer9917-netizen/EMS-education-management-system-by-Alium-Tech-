@@ -16,7 +16,7 @@ private val Context.emsDataStore: DataStore<Preferences> by preferencesDataStore
 data class EmsAppPreferences(
   val isDarkTheme: Boolean = true,
   val language: AppLanguage = AppLanguage.ENGLISH,
-  val activeInstitutionId: String = "inst_school_01",
+  val activeInstitutionId: String = "",
   val activeUserId: String? = null,
   val rememberedEmail: String = "",
   val hasCompletedOnboarding: Boolean = false,
@@ -42,7 +42,7 @@ class EmsPreferencesManager(private val context: Context) {
       EmsAppPreferences(
         isDarkTheme = prefs[Keys.IS_DARK_THEME] ?: true,
         language = AppLanguage.fromCode(prefs[Keys.LANGUAGE_CODE] ?: AppLanguage.ENGLISH.code),
-        activeInstitutionId = prefs[Keys.ACTIVE_INSTITUTION_ID] ?: "inst_school_01",
+        activeInstitutionId = prefs[Keys.ACTIVE_INSTITUTION_ID] ?: "",
         activeUserId = prefs[Keys.ACTIVE_USER_ID]?.takeIf { it.isNotBlank() },
         rememberedEmail = prefs[Keys.REMEMBERED_EMAIL] ?: "",
         hasCompletedOnboarding = prefs[Keys.HAS_COMPLETED_ONBOARDING] ?: false,

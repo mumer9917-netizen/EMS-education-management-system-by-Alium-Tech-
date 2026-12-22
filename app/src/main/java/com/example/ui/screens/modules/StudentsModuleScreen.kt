@@ -1,6 +1,7 @@
 package com.example.ui.screens.modules
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,10 +16,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.Cake
 import androidx.compose.material.icons.rounded.Class
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -33,11 +38,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.entity.LocalDocumentEntity
 import com.example.domain.model.EmsModule
+import com.example.domain.model.Institution
 import com.example.domain.model.StudentRecord
 import com.example.ui.components.GlassBottomSheet
 import com.example.ui.components.GlassButton
@@ -46,12 +55,13 @@ import com.example.ui.components.GlassDialog
 import com.example.ui.components.GlassOutlinedButton
 import com.example.ui.components.GlassTabBar
 import com.example.ui.components.GlassTextField
-import com.example.ui.theme.EmsColors
 import com.example.ui.theme.EmsThemeTokens
 import com.example.ui.viewmodel.EmsMainViewModel
 import com.example.ui.viewmodel.EmsModulesViewModel
 import com.example.ui.viewmodel.EmsOperationsUiState
 import com.example.ui.viewmodel.EmsWorkspaceUiState
+import com.example.util.LocalPhotoHelper
+import com.example.util.WhatsAppShareHelper
 import java.util.UUID
 
 @Composable
@@ -63,7 +73,8 @@ fun StudentsModuleScreen(
   onBackClick: () -> Unit,
 ) {
   val glass = EmsThemeTokens.glass
-  val instId = uiState.activeInstitution?.id ?: "inst_school_01"
+  val inst = uiState.activeInstitution
+  val instId = inst?.id ?: ""
 
   var query by remember { mutableStateOf("") }
   var statusFilter by remember { mutableStateOf("All") }
@@ -99,7 +110,7 @@ fun StudentsModuleScreen(
 
   ModuleGlassScaffold(
     module = EmsModule.STUDENTS,
-    subtitle = "${filtered.size} records • ${uiState.activeInstitution?.name ?: "EMS"}",
+    subtitle = "${filtered.size} records • ${inst?.name ?: "No Institution Selected"}",
     onBackClick = onBackClick,
     onAddClick = {
       editingStudent = null
@@ -151,7 +162,7 @@ fun StudentsModuleScreen(
             when (student.status.lowercase()) {
               "active" -> glass.emeraldGlow
               "transferred" -> glass.goldAccent
-              else -> EmsColors.CoralRed
+              else -> glass.dangerGlow
             }
           GlassCard(
             modifier = Modifier.fillMaxWidth(),
@@ -164,25 +175,32 @@ fun StudentsModuleScreen(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-              ModuleAvatarBadge(student.fullName, EmsColors.CyanGlow)
+              ModuleAvatarBadge(student.fullName, glass.cyanGlow, photoPath = student.photoPath, size = 48.dp)
               Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                   Text(
                     text = student.fullName,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = glass.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                   )
                   StatusPill(student.status, statusColor)
                 }
                 Text(
-                  text = "${student.rollNumber} • ${student.className}",
+                  text = "${student.rollNumber} • ${student.className} • Fee: ${formatRs(student.monthlyFee)}/mo",
                   style = MaterialTheme.typography.bodyMedium,
                   color = glass.cyanGlow,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                   text = "Guardian: ${student.guardianName} • Att: ${student.attendanceRate}% • Due: ${formatRs(student.feeDue)}",
                   style = MaterialTheme.typography.bodySmall,
                   color = glass.textSecondary,
+                  maxLines = 2,
+                  overflow = TextOverflow.Ellipsis,
                 )
               }
               RecordActionButtons(
@@ -202,9 +220,27 @@ fun StudentsModuleScreen(
   if (showFormDialog) {
     StudentFormDialog(
       existing = editingStudent,
+      availableClasses = uiState.classes.map { it.name },
       onDismiss = { showFormDialog = false },
-      onSave = { id, roll, name, cls, gName, gPhone, att, paid, due, score, status ->
-        mainViewModel.saveStudent(id, roll, name, cls, gName, gPhone, att, paid, due, score, status) { res ->
+      onSave = { id, roll, name, cls, gName, gPhone, att, paid, due, score, status, photoPath, monthlyFee, gender, dob, address ->
+        mainViewModel.saveStudent(
+          id = id,
+          rollNumber = roll,
+          fullName = name,
+          className = cls,
+          guardianName = gName,
+          guardianPhone = gPhone,
+          attendanceRate = att,
+          feePaid = paid,
+          feeDue = due,
+          overallScore = score,
+          status = status,
+          photoPath = photoPath,
+          monthlyFee = monthlyFee,
+          gender = gender,
+          dateOfBirth = dob,
+          address = address,
+        ) { res ->
           res
             .onSuccess {
               showFormDialog = false
@@ -223,6 +259,7 @@ fun StudentsModuleScreen(
   selectedProfile?.let { stu ->
     StudentProfileSheet(
       student = stu,
+      institution = inst,
       opsState = opsState,
       instId = instId,
       mainViewModel = mainViewModel,
@@ -253,35 +290,74 @@ fun StudentsModuleScreen(
 @Composable
 private fun StudentFormDialog(
   existing: StudentRecord?,
+  availableClasses: List<String>,
   onDismiss: () -> Unit,
-  onSave: (String, String, String, String, String, String, Int, Long, Long, Double, String) -> Unit,
+  onSave: (String, String, String, String, String, String, Int, Long, Long, Double, String, String, Long, String, String, String) -> Unit,
 ) {
+  val context = LocalContext.current
+  val glass = EmsThemeTokens.glass
   var roll by remember { mutableStateOf(existing?.rollNumber ?: "STU-${(200..999).random()}") }
   var name by remember { mutableStateOf(existing?.fullName ?: "") }
-  var className by remember { mutableStateOf(existing?.className ?: "Class 10-A") }
+  var className by remember { mutableStateOf(existing?.className ?: availableClasses.firstOrNull() ?: "") }
   var guardianName by remember { mutableStateOf(existing?.guardianName ?: "") }
-  var guardianPhone by remember { mutableStateOf(existing?.guardianPhone ?: "+92 300 ") }
+  var guardianPhone by remember { mutableStateOf(existing?.guardianPhone ?: "") }
+  var gender by remember { mutableStateOf(existing?.gender ?: "Male") }
+  var dob by remember { mutableStateOf(existing?.dateOfBirth ?: "") }
+  var address by remember { mutableStateOf(existing?.address ?: "") }
+  var monthlyFee by remember { mutableStateOf((existing?.monthlyFee ?: 5000L).toString()) }
   var attendance by remember { mutableStateOf((existing?.attendanceRate ?: 95).toString()) }
-  var feePaid by remember { mutableStateOf((existing?.feePaid ?: 15000L).toString()) }
+  var feePaid by remember { mutableStateOf((existing?.feePaid ?: 0L).toString()) }
   var feeDue by remember { mutableStateOf((existing?.feeDue ?: 5000L).toString()) }
   var score by remember { mutableStateOf((existing?.overallScore ?: 88.0).toString()) }
   var status by remember { mutableStateOf(existing?.status ?: "Active") }
+  var photoPath by remember { mutableStateOf(existing?.photoPath ?: "") }
   var error by remember { mutableStateOf<String?>(null) }
+
+  val photoPickerLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+      if (uri != null) {
+        LocalPhotoHelper.savePickedPhotoToInternalStorage(context, uri, "stu")
+          .onSuccess { photoPath = it }
+          .onFailure { error = it.message }
+      }
+    }
 
   GlassDialog(
     onDismissRequest = onDismiss,
-    title = if (existing == null) "New Student Admission" else "Edit Student Record",
+    title = if (existing == null) "Student Admission Card" else "Edit Student Record",
   ) {
     Column(
-      modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+      modifier = Modifier.fillMaxWidth().heightIn(max = 470.dp).verticalScroll(rememberScrollState()),
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      if (error != null) Text(error!!, color = EmsColors.CoralRed, style = MaterialTheme.typography.bodySmall)
+      if (error != null) Text(error!!, color = glass.dangerGlow, style = MaterialTheme.typography.bodySmall)
+      StudentPhotoPickerRow(
+        name = name,
+        photoPath = photoPath,
+        accent = glass.cyanGlow,
+        onPickPhoto = {
+          photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        },
+        onClearPhoto = { photoPath = "" },
+      )
       GlassTextField(value = roll, onValueChange = { roll = it }, label = "Roll Number", leadingIcon = Icons.Rounded.Badge)
-      GlassTextField(value = name, onValueChange = { name = it }, label = "Full Name", leadingIcon = Icons.Rounded.Person)
-      GlassTextField(value = className, onValueChange = { className = it }, label = "Class / Program", leadingIcon = Icons.Rounded.Class)
-      GlassTextField(value = guardianName, onValueChange = { guardianName = it }, label = "Guardian Name", leadingIcon = Icons.Rounded.Person)
+      GlassTextField(value = name, onValueChange = { name = it }, label = "Student Full Name", leadingIcon = Icons.Rounded.Person)
+      GlassTabBar(items = listOf("Male", "Female", "Other"), selectedItem = gender, labelFor = { it }, onSelect = { gender = it })
+      GlassTextField(value = className, onValueChange = { className = it }, label = "Class / Batch", leadingIcon = Icons.Rounded.Class)
+      GlassTextField(value = guardianName, onValueChange = { guardianName = it }, label = "Father / Guardian Name", leadingIcon = Icons.Rounded.Person)
       GlassTextField(value = guardianPhone, onValueChange = { guardianPhone = it }, label = "Guardian Phone", leadingIcon = Icons.Rounded.Phone)
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        GlassTextField(value = dob, onValueChange = { dob = it }, label = "DOB (e.g. 14 Mar 2010)", leadingIcon = Icons.Rounded.Cake, modifier = Modifier.weight(1f))
+        GlassTextField(
+          value = monthlyFee,
+          onValueChange = { monthlyFee = it.filter(Char::isDigit) },
+          label = "Monthly Fee",
+          leadingIcon = Icons.Rounded.Payments,
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+          modifier = Modifier.weight(1f),
+        )
+      }
+      GlassTextField(value = address, onValueChange = { address = it }, label = "Home Address", leadingIcon = Icons.Rounded.LocationOn)
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         GlassTextField(
           value = attendance,
@@ -340,6 +416,11 @@ private fun StudentFormDialog(
                 feeDue.toLongOrNull() ?: 0L,
                 score.toDoubleOrNull() ?: 85.0,
                 status,
+                photoPath,
+                monthlyFee.toLongOrNull() ?: 5000L,
+                gender,
+                dob,
+                address,
               )
             }
           },
@@ -353,6 +434,7 @@ private fun StudentFormDialog(
 @Composable
 private fun StudentProfileSheet(
   student: StudentRecord,
+  institution: Institution?,
   opsState: EmsOperationsUiState,
   instId: String,
   mainViewModel: EmsMainViewModel,
@@ -361,6 +443,7 @@ private fun StudentProfileSheet(
   onNotify: (String, Boolean) -> Unit,
 ) {
   val glass = EmsThemeTokens.glass
+  val context = LocalContext.current
   var tab by remember { mutableStateOf("Overview") }
   var promoteClass by remember { mutableStateOf(student.className) }
   var showPromoteDialog by remember { mutableStateOf(false) }
@@ -380,7 +463,7 @@ private fun StudentProfileSheet(
             title = uri.lastPathSegment?.substringAfterLast('/') ?: "Student_Document.pdf",
             mimeType = "application/pdf",
             fileUriOrPath = uri.toString(),
-            dateLabel = "Dec 21, 2026",
+            dateLabel = "Dec 22, 2026",
             createdAt = System.currentTimeMillis(),
           )
         modulesViewModel.saveLocalDocument(doc) { res ->
@@ -396,64 +479,94 @@ private fun StudentProfileSheet(
       labelFor = { it },
       onSelect = { tab = it },
     )
-    when (tab) {
-      "Overview" -> {
-        GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
-          Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Class: ${student.className} • Status: ${student.status}", color = glass.cyanGlow, fontWeight = FontWeight.Bold)
-            Text("Guardian: ${student.guardianName} (${student.guardianPhone})", color = glass.textPrimary)
-            Text("Attendance: ${student.attendanceRate}% • Overall Score: ${student.overallScore}%", color = glass.emeraldGlow)
-            Text("Fees Paid: ${formatRs(student.feePaid)} • Due: ${formatRs(student.feeDue)}", color = glass.goldAccent)
-          }
-        }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          GlassOutlinedButton(
-            text = "Promote / Transfer",
-            onClick = { showPromoteDialog = true },
-            leadingIcon = Icons.Rounded.SwapHoriz,
-            accentColor = glass.goldAccent,
-            modifier = Modifier.weight(1f),
-          )
-          GlassButton(text = "Done", onClick = onClose, modifier = Modifier.weight(1f))
-        }
-      }
-      "History" -> {
-        if (studentMarks.isEmpty()) {
-          Text("No exam marks recorded yet for ${student.fullName}.", color = glass.textSecondary)
-        } else {
-          studentMarks.forEach { mk ->
-            GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(12.dp)) {
-              Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                  Text("${mk.examTitle} • ${mk.subjectName}", color = glass.textPrimary, fontWeight = FontWeight.SemiBold)
-                  Text(mk.remarks, color = glass.textSecondary, style = MaterialTheme.typography.bodySmall)
+    Column(
+      modifier = Modifier.fillMaxWidth().heightIn(max = 500.dp).verticalScroll(rememberScrollState()),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      when (tab) {
+        "Overview" -> {
+          GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+              ModuleAvatarBadge(student.fullName, glass.cyanGlow, photoPath = student.photoPath, size = 64.dp)
+              Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Class: ${student.className} • ${student.gender} • ${student.status}", color = glass.cyanGlow, fontWeight = FontWeight.Bold)
+                if (student.dateOfBirth.isNotBlank()) {
+                  Text("DOB: ${student.dateOfBirth}", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall)
                 }
-                Text("${mk.obtainedMarks}/${mk.maxMarks} (${mk.grade})", color = glass.emeraldGlow, fontWeight = FontWeight.Bold)
+                Text("Guardian: ${student.guardianName} (${student.guardianPhone})", color = glass.textPrimary)
+                if (student.address.isNotBlank()) {
+                  Text("Address: ${student.address}", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall)
+                }
+                Text("Attendance: ${student.attendanceRate}% • Score: ${student.overallScore}%", color = glass.emeraldGlow)
+                Text("Monthly Fee: ${formatRs(student.monthlyFee)} • Paid: ${formatRs(student.feePaid)} • Due: ${formatRs(student.feeDue)}", color = glass.goldAccent, style = MaterialTheme.typography.bodySmall)
+              }
+            }
+          }
+          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GlassOutlinedButton(
+              text = "WhatsApp",
+              onClick = {
+                val msg = WhatsAppShareHelper.buildStudentProfileMessage(institution, student)
+                WhatsAppShareHelper.shareTextToWhatsApp(context, student.guardianPhone, msg)
+                  .onSuccess { onNotify(it, false) }
+                  .onFailure { onNotify(it.message ?: "Unable to open WhatsApp.", true) }
+              },
+              leadingIcon = Icons.AutoMirrored.Rounded.Send,
+              accentColor = glass.emeraldGlow,
+              modifier = Modifier.weight(1f).testTag("whatsapp_student_button"),
+            )
+            GlassOutlinedButton(
+              text = "Promote",
+              onClick = { showPromoteDialog = true },
+              leadingIcon = Icons.Rounded.SwapHoriz,
+              accentColor = glass.goldAccent,
+              modifier = Modifier.weight(1f),
+            )
+          }
+          GlassButton(text = "Done", onClick = onClose, modifier = Modifier.fillMaxWidth())
+        }
+        "History" -> {
+          if (studentMarks.isEmpty()) {
+            Text("No exam marks recorded yet for ${student.fullName}.", color = glass.textSecondary)
+          } else {
+            studentMarks.forEach { mk ->
+              GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(12.dp)) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text("${mk.examTitle} • ${mk.subjectName}", color = glass.textPrimary, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(mk.remarks, color = glass.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                  }
+                  Text("${mk.obtainedMarks}/${mk.maxMarks} (${mk.grade})", color = glass.emeraldGlow, fontWeight = FontWeight.Bold)
+                }
               }
             }
           }
         }
-      }
-      "Documents" -> {
-        GlassOutlinedButton(
-          text = "Attach Local Document (PDF / Image)",
-          onClick = { docPicker.launch(arrayOf("application/pdf", "image/*")) },
-          leadingIcon = Icons.Rounded.AttachFile,
-          accentColor = glass.cyanGlow,
-          modifier = Modifier.fillMaxWidth(),
-        )
-        if (studentDocs.isEmpty()) {
-          Text("No local documents attached yet.", color = glass.textSecondary)
-        } else {
-          studentDocs.forEach { d ->
-            GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(10.dp)) {
-              Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                  Text(d.title, color = glass.textPrimary, fontWeight = FontWeight.Medium)
-                  Text("Saved ${d.dateLabel}", color = glass.textSecondary, style = MaterialTheme.typography.labelSmall)
-                }
-                IconButton(onClick = { modulesViewModel.deleteLocalDocument(d.id, instId) }) {
-                  Icon(Icons.Rounded.Delete, contentDescription = "Delete document", tint = EmsColors.CoralRed)
+        "Documents" -> {
+          GlassOutlinedButton(
+            text = "Attach Local Document (PDF / Image)",
+            onClick = { docPicker.launch(arrayOf("application/pdf", "image/*")) },
+            leadingIcon = Icons.Rounded.AttachFile,
+            accentColor = glass.cyanGlow,
+            modifier = Modifier.fillMaxWidth(),
+          )
+          if (studentDocs.isEmpty()) {
+            Text("No local documents attached yet.", color = glass.textSecondary)
+          } else {
+            studentDocs.forEach { d ->
+              GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(10.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                  Column(modifier = Modifier.weight(1f)) {
+                    Text(d.title, color = glass.textPrimary, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Saved ${d.dateLabel}", color = glass.textSecondary, style = MaterialTheme.typography.labelSmall)
+                  }
+                  IconButton(onClick = { modulesViewModel.deleteLocalDocument(d.id, instId) }) {
+                    Icon(Icons.Rounded.Delete, contentDescription = "Delete document", tint = glass.dangerGlow)
+                  }
                 }
               }
             }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Person
@@ -39,7 +40,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.entity.CertificateRecordEntity
 import com.example.data.local.entity.LocalDocumentEntity
@@ -50,12 +54,13 @@ import com.example.ui.components.GlassDialog
 import com.example.ui.components.GlassOutlinedButton
 import com.example.ui.components.GlassTabBar
 import com.example.ui.components.GlassTextField
-import com.example.ui.theme.EmsColors
 import com.example.ui.theme.EmsThemeTokens
 import com.example.ui.viewmodel.EmsModulesViewModel
 import com.example.ui.viewmodel.EmsOperationsUiState
 import com.example.ui.viewmodel.EmsWorkspaceUiState
 import com.example.util.ReportExportManager
+import com.example.util.WhatsAppShareHelper
+import com.example.util.toPdfBrand
 import java.util.UUID
 
 @Composable
@@ -81,11 +86,13 @@ fun ReportsAnalyticsModuleScreen(
   val pdfReportLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
       if (uri != null) {
+        val brand = inst.toPdfBrand()
         val lines =
           listOf(
             "## Institution Executive Summary",
-            "Institution: ${inst?.name ?: "EMS"} (${inst?.type?.displayName ?: "School"})",
-            "Active Session: ${inst?.activeSessionName ?: "2026 - 2027"}",
+            "Institution: ${brand.name} (${inst?.type?.displayName ?: "Institution"})",
+            "Active Session: ${inst?.activeSessionName?.ifBlank { "Current" } ?: "Current"}",
+            if (brand.principalName.isNotBlank()) "Principal / Director: ${brand.principalName}" else "Principal / Director: Authorized Signatory",
             "",
             "## Academic & Attendance Analytics",
             "Total Enrolled Students: ${metrics.totalStudents}",
@@ -99,11 +106,12 @@ fun ReportsAnalyticsModuleScreen(
             "Admissions Enrolled: $enrolledAdm of ${opsState.admissions.size} applications",
           )
         ReportExportManager.writePdfToUri(
-          context,
-          uri,
-          inst?.name ?: "EMS Analytics Report",
-          "Offline Performance, Attendance & Financial Report",
-          lines,
+          context = context,
+          uri = uri,
+          title = "ACADEMIC, ATTENDANCE & FINANCIAL REPORT",
+          subtitle = "Official Institution Performance Summary",
+          lines = lines,
+          brand = brand,
         ).onSuccess {
           isError = false
           feedback = it
@@ -125,7 +133,7 @@ fun ReportsAnalyticsModuleScreen(
         ReportExportManager.writeExcelToUri(
           context,
           uri,
-          inst?.name ?: "EMS_Students",
+          inst?.name?.ifBlank { "Students_Ledger" } ?: "Students_Ledger",
           headers,
           rows,
         ).onSuccess {
@@ -158,13 +166,13 @@ fun ReportsAnalyticsModuleScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
               GlassButton(
                 text = "Export PDF",
-                onClick = { pdfReportLauncher.launch("EMS_Report_${inst?.type?.name ?: "INST"}.pdf") },
+                onClick = { pdfReportLauncher.launch("${(inst?.name ?: "Institution").replace(" ", "_")}_Report.pdf") },
                 leadingIcon = Icons.Rounded.PictureAsPdf,
                 modifier = Modifier.weight(1f),
               )
               GlassOutlinedButton(
                 text = "Export Excel",
-                onClick = { excelExportLauncher.launch("EMS_Students_Ledger.xls") },
+                onClick = { excelExportLauncher.launch("${(inst?.name ?: "Institution").replace(" ", "_")}_Students.xls") },
                 leadingIcon = Icons.Rounded.TableChart,
                 accentColor = glass.emeraldGlow,
                 modifier = Modifier.weight(1f),
@@ -179,30 +187,47 @@ fun ReportsAnalyticsModuleScreen(
           listOf(
             "Att%" to metrics.averageAttendance.toFloat(),
             "Score%" to metrics.successRate.toFloat(),
-            "Fee%" to if (metrics.totalFeeCollected + metrics.totalFeeDue > 0) ((metrics.totalFeeCollected * 100f) / (metrics.totalFeeCollected + metrics.totalFeeDue)) else 85f,
-            "Adm%" to if (opsState.admissions.isNotEmpty()) ((enrolledAdm * 100f) / opsState.admissions.size) else 75f,
+            "Fee%" to if (metrics.totalFeeCollected + metrics.totalFeeDue > 0) ((metrics.totalFeeCollected * 100f) / (metrics.totalFeeCollected + metrics.totalFeeDue)) else 0f,
+            "Adm%" to if (opsState.admissions.isNotEmpty()) ((enrolledAdm * 100f) / opsState.admissions.size) else 0f,
           )
-        val barColors = listOf(EmsColors.EmeraldGlow, EmsColors.CyanGlow, EmsColors.GoldAccent, EmsColors.VioletGlow)
+        val barColors = listOf(glass.emeraldGlow, glass.cyanGlow, glass.goldAccent, glass.violetGlow)
+        val trackColor = glass.glassBorderTop.copy(alpha = 0.14f)
         GlassCard(modifier = Modifier.fillMaxWidth(), glowColor = glass.goldAccent.copy(alpha = 0.45f), contentPadding = PaddingValues(16.dp)) {
           Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Institution KPI Performance Bar Chart", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary)
             Canvas(modifier = Modifier.fillMaxWidth().height(120.dp)) {
               val barWidth = size.width / (barValues.size * 2f)
               barValues.forEachIndexed { idx, (_, value) ->
-                val ratio = (value / 100f).coerceIn(0.08f, 1f)
-                val barHeight = size.height * ratio
                 val x = (idx * 2 + 0.5f) * barWidth
                 drawRoundRect(
-                  color = barColors[idx],
-                  topLeft = Offset(x, size.height - barHeight),
-                  size = Size(barWidth, barHeight),
+                  color = trackColor,
+                  topLeft = Offset(x, 0f),
+                  size = Size(barWidth, size.height),
                   cornerRadius = CornerRadius(12f, 12f),
                 )
+                val ratio = if (value <= 0f) 0f else (value / 100f).coerceIn(0.05f, 1f)
+                if (ratio > 0f) {
+                  val barHeight = size.height * ratio
+                  drawRoundRect(
+                    color = barColors[idx],
+                    topLeft = Offset(x, size.height - barHeight),
+                    size = Size(barWidth, barHeight),
+                    cornerRadius = CornerRadius(12f, 12f),
+                  )
+                }
               }
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+            Row(modifier = Modifier.fillMaxWidth()) {
               barValues.forEachIndexed { idx, (label, valPct) ->
-                Text("$label ${valPct.toInt()}%", color = barColors[idx], style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+                Text(
+                  text = "$label ${valPct.toInt()}%",
+                  color = barColors[idx],
+                  style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                  textAlign = TextAlign.Center,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                  modifier = Modifier.weight(1f),
+                )
               }
             }
           }
@@ -268,7 +293,7 @@ fun CertificatesModuleScreen(
   val glass = EmsThemeTokens.glass
   val context = LocalContext.current
   val inst = uiState.activeInstitution
-  val instId = inst?.id ?: "inst_school_01"
+  val instId = inst?.id ?: ""
 
   var tab by remember { mutableStateOf("Certificates") }
   var query by remember { mutableStateOf("") }
@@ -280,28 +305,21 @@ fun CertificatesModuleScreen(
   var previewCert by remember { mutableStateOf<CertificateRecordEntity?>(null) }
   var pendingPdfCert by remember { mutableStateOf<CertificateRecordEntity?>(null) }
 
+  fun findRecipientPhone(name: String): String =
+    uiState.students.firstOrNull { it.fullName.equals(name, true) }?.guardianPhone
+      ?: uiState.teacherEntities.firstOrNull { it.fullName.equals(name, true) }?.phone
+      ?: uiState.staffEntities.firstOrNull { it.fullName.equals(name, true) }?.phone
+      ?: ""
+
   val certPdfLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
       val cert = pendingPdfCert
       if (uri != null && cert != null) {
-        val lines =
-          listOf(
-            "## ${cert.certificateType.uppercase()} CERTIFICATE",
-            "Reference No: ${cert.referenceNo}",
-            "Issue Date: ${cert.issueDate}",
-            "",
-            "This is to certify that ${cert.recipientName} is a bonafide member of ${inst?.name ?: "EMS"}.",
-            "",
-            "Remarks: ${cert.remarks}",
-            "",
-            "## Authorized Offline Signature • ${inst?.name ?: "EMS"}",
-          )
-        ReportExportManager.writePdfToUri(
-          context,
-          uri,
-          inst?.name ?: "EMS Certificate",
-          "${cert.certificateType} Certificate • ${cert.referenceNo}",
-          lines,
+        ReportExportManager.writeCertificatePdfToUri(
+          context = context,
+          uri = uri,
+          brand = inst.toPdfBrand(),
+          cert = cert,
         ).onSuccess {
           isError = false
           feedback = it
@@ -387,17 +405,24 @@ fun CertificatesModuleScreen(
             ) {
               Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                  Column(modifier = Modifier.weight(1f)) {
+                  Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                      Text(cert.recipientName, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary)
+                      Text(
+                        cert.recipientName,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = glass.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                      )
                       StatusPill(cert.certificateType, glass.goldAccent)
                     }
-                    Text("${cert.referenceNo} • Issued: ${cert.issueDate}", color = glass.cyanGlow, style = MaterialTheme.typography.bodySmall)
-                    if (cert.remarks.isNotBlank()) Text(cert.remarks, color = glass.textSecondary, style = MaterialTheme.typography.bodySmall)
+                    Text("${cert.referenceNo} • Issued: ${cert.issueDate}", color = glass.cyanGlow, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (cert.remarks.isNotBlank()) Text(cert.remarks, color = glass.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                   }
                   RecordActionButtons(onDelete = { modulesViewModel.deleteCertificate(cert.id, instId) })
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                   GlassOutlinedButton(
                     text = "Preview",
                     onClick = { previewCert = cert },
@@ -406,7 +431,7 @@ fun CertificatesModuleScreen(
                     modifier = Modifier.weight(1f),
                   )
                   GlassOutlinedButton(
-                    text = "Save PDF",
+                    text = "Export PDF",
                     onClick = {
                       pendingPdfCert = cert
                       certPdfLauncher.launch("${cert.referenceNo}.pdf")
@@ -416,6 +441,18 @@ fun CertificatesModuleScreen(
                     modifier = Modifier.weight(1f),
                   )
                 }
+                GlassOutlinedButton(
+                  text = "Send Certificate on WhatsApp",
+                  onClick = {
+                    val msg = WhatsAppShareHelper.buildCertificateMessage(inst, cert)
+                    WhatsAppShareHelper.shareTextToWhatsApp(context, findRecipientPhone(cert.recipientName), msg)
+                      .onSuccess { isError = false; feedback = it }
+                      .onFailure { isError = true; feedback = it.message }
+                  },
+                  leadingIcon = Icons.AutoMirrored.Rounded.Send,
+                  accentColor = glass.emeraldGlow,
+                  modifier = Modifier.fillMaxWidth().testTag("whatsapp_cert_button_${cert.id}"),
+                )
               }
             }
           }
@@ -458,8 +495,8 @@ fun CertificatesModuleScreen(
     var err by remember { mutableStateOf<String?>(null) }
 
     GlassDialog(onDismissRequest = { showCreateCert = false }, title = "Issue Offline Certificate") {
-      Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (err != null) Text(err!!, color = EmsColors.CoralRed, style = MaterialTheme.typography.bodySmall)
+      Column(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (err != null) Text(err!!, color = glass.dangerGlow, style = MaterialTheme.typography.bodySmall)
         GlassTabBar(items = listOf("Character", "Transfer", "Bonafide", "Custom"), selectedItem = certType, labelFor = { it }, onSelect = { certType = it })
         GlassTextField(value = recipient, onValueChange = { recipient = it }, label = "Recipient Full Name", leadingIcon = Icons.Rounded.Person)
         GlassTextField(value = refNo, onValueChange = { refNo = it }, label = "Reference Number", leadingIcon = Icons.Rounded.Description)
@@ -485,12 +522,11 @@ fun CertificatesModuleScreen(
                 res.onSuccess {
                   showCreateCert = false
                   isError = false
-                  ReportExportManager.writePdfToInternalAppDir(
+                  ReportExportManager.writeCertificatePdfToInternalAppDir(
                     context = context,
                     fileName = "${cert.referenceNo}.pdf",
-                    title = "${inst?.name ?: "EMS"} — ${cert.certificateType} Certificate",
-                    subtitle = "Ref: ${cert.referenceNo} • Issued ${cert.issueDate}",
-                    lines = listOf("## Awarded To: ${cert.recipientName}", cert.remarks),
+                    brand = inst.toPdfBrand(),
+                    cert = cert,
                   )
                   feedback = "Generated ${cert.certificateType} certificate & saved local PDF."
                 }.onFailure { err = it.message }
@@ -505,31 +541,64 @@ fun CertificatesModuleScreen(
 
   previewCert?.let { cert ->
     GlassDialog(onDismissRequest = { previewCert = null }, title = "${cert.certificateType} Certificate") {
-      Box(
-        modifier =
-          Modifier.fillMaxWidth()
-            .border(2.dp, glass.goldAccent, RoundedCornerShape(16.dp))
-            .padding(16.dp),
+      Column(
+        modifier = Modifier.fillMaxWidth().heightIn(max = 500.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-          Text(inst?.name ?: "EMS Institution", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.goldAccent)
-          Text("CERTIFICATE OF ${cert.certificateType.uppercase()}", style = MaterialTheme.typography.labelLarge, color = glass.cyanGlow)
-          Text(cert.recipientName, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = glass.textPrimary)
-          Text(cert.remarks, style = MaterialTheme.typography.bodyMedium, color = glass.textSecondary)
-          Text("Ref: ${cert.referenceNo} • ${cert.issueDate}", style = MaterialTheme.typography.labelSmall, color = glass.goldAccent)
+        Box(
+          modifier =
+            Modifier.fillMaxWidth()
+              .border(2.dp, glass.goldAccent, RoundedCornerShape(16.dp))
+              .padding(16.dp),
+        ) {
+          Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+            Text(
+              inst?.name?.ifBlank { "Registered Institution" } ?: "Registered Institution",
+              style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+              color = glass.goldAccent,
+              textAlign = TextAlign.Center,
+            )
+            if (inst != null && inst.address.isNotBlank()) {
+              Text(inst.address, style = MaterialTheme.typography.labelSmall, color = glass.textSecondary, textAlign = TextAlign.Center)
+            }
+            Text("CERTIFICATE OF ${cert.certificateType.uppercase()}", style = MaterialTheme.typography.labelLarge, color = glass.cyanGlow, textAlign = TextAlign.Center)
+            Text(
+              cert.recipientName,
+              style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+              color = glass.textPrimary,
+              textAlign = TextAlign.Center,
+            )
+            Text(cert.remarks, style = MaterialTheme.typography.bodyMedium, color = glass.textSecondary, textAlign = TextAlign.Center)
+            Text("Ref: ${cert.referenceNo} • ${cert.issueDate}", style = MaterialTheme.typography.labelSmall, color = glass.goldAccent, textAlign = TextAlign.Center)
+            if (inst != null && inst.principalName.isNotBlank()) {
+              Text("Principal: ${inst.principalName}", style = MaterialTheme.typography.labelSmall, color = glass.textPrimary, textAlign = TextAlign.Center)
+            }
+          }
         }
-      }
-      Row(modifier = Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        GlassOutlinedButton(text = "Close", onClick = { previewCert = null }, modifier = Modifier.weight(1f))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          GlassOutlinedButton(text = "Close", onClick = { previewCert = null }, modifier = Modifier.weight(1f))
+          GlassOutlinedButton(
+            text = "WhatsApp",
+            onClick = {
+              val msg = WhatsAppShareHelper.buildCertificateMessage(inst, cert)
+              WhatsAppShareHelper.shareTextToWhatsApp(context, findRecipientPhone(cert.recipientName), msg)
+                .onSuccess { isError = false; feedback = it }
+                .onFailure { isError = true; feedback = it.message }
+            },
+            leadingIcon = Icons.AutoMirrored.Rounded.Send,
+            accentColor = glass.emeraldGlow,
+            modifier = Modifier.weight(1f),
+          )
+        }
         GlassButton(
-          text = "Export PDF",
+          text = "Export Branded Certificate PDF",
           onClick = {
             pendingPdfCert = cert
             previewCert = null
             certPdfLauncher.launch("${cert.referenceNo}.pdf")
           },
           leadingIcon = Icons.Rounded.PictureAsPdf,
-          modifier = Modifier.weight(1f),
+          modifier = Modifier.fillMaxWidth(),
         )
       }
     }

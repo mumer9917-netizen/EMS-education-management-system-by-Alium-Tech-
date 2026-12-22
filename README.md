@@ -1,14 +1,14 @@
-# EMS — Education Management System (100% Offline Edition)
+# EMS — Education Management System (v1.0.1 • 100% Offline Edition)
 
 **Tagline:** *Happy Institute, Happy Future.*  
 **Prepared by:** Alium Tech  
 
 ## Overview
-EMS (Education Management System) is a native Kotlin & Jetpack Compose Android application designed for **Schools, Academies, Colleges, and Universities**. It operates **100% offline** in Airplane Mode with zero internet permissions, zero cloud dependencies, and full institution-level data isolation stored in a local Room SQLite database.
+EMS (Education Management System) is a native Kotlin & Jetpack Compose Android application designed for **Schools, Academies, and Colleges**. It operates **100% offline** in Airplane Mode with zero internet permissions, zero cloud dependencies, and full institution-level data isolation stored in a local Room SQLite database.
 
 ## Key Features
 - **Liquid Glass UI**: AMOLED dark & frosted light themes, English (LTR) & Urdu (RTL) support.
-- **4 Institution Types**: School, Academy, College, University with strict `institutionId` isolation.
+- **3 Institution Types**: School, Academy, College with strict `institutionId` isolation.
 - **10 User Roles**: Super Admin, Institution Admin, Principal, Director, Teacher, Student, Parent, Accountant, Librarian, Transport Manager.
 - **Complete Offline Modules**:
   - Students (Admissions, Profiles, Guardians, Local Documents, Promotion/Transfer)

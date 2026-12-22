@@ -59,6 +59,8 @@ class BackupRestoreManager(private val db: EmsDatabase) {
                   .put("enabledModulesCsv", i.enabledModulesCsv)
                   .put("createdAt", i.createdAt)
                   .put("updatedAt", i.updatedAt)
+                  .put("principalName", i.principalName)
+                  .put("logoPath", i.logoPath)
               )
             }
           },
@@ -124,6 +126,11 @@ class BackupRestoreManager(private val db: EmsDatabase) {
                   .put("overallScore", s.overallScore)
                   .put("status", s.status)
                   .put("createdAt", s.createdAt)
+                  .put("photoPath", s.photoPath)
+                  .put("monthlyFee", s.monthlyFee)
+                  .put("gender", s.gender)
+                  .put("dateOfBirth", s.dateOfBirth)
+                  .put("address", s.address)
               )
             }
           },
@@ -203,6 +210,11 @@ class BackupRestoreManager(private val db: EmsDatabase) {
                   .put("appliedDate", a.appliedDate)
                   .put("notes", a.notes)
                   .put("createdAt", a.createdAt)
+                  .put("photoPath", a.photoPath)
+                  .put("gender", a.gender)
+                  .put("dateOfBirth", a.dateOfBirth)
+                  .put("address", a.address)
+                  .put("monthlyFee", a.monthlyFee)
               )
             }
           },
@@ -224,6 +236,8 @@ class BackupRestoreManager(private val db: EmsDatabase) {
                   .put("paymentMethod", f.paymentMethod)
                   .put("dateLabel", f.dateLabel)
                   .put("createdAt", f.createdAt)
+                  .put("billingMonth", f.billingMonth)
+                  .put("feeStatus", f.feeStatus)
               )
             }
           },
@@ -324,6 +338,8 @@ class BackupRestoreManager(private val db: EmsDatabase) {
             enabledModulesCsv = o.optString("enabledModulesCsv"),
             createdAt = o.optLong("createdAt"),
             updatedAt = o.optLong("updatedAt"),
+            principalName = o.optString("principalName"),
+            logoPath = o.optString("logoPath"),
           )
       }
 
@@ -386,6 +402,11 @@ class BackupRestoreManager(private val db: EmsDatabase) {
             overallScore = o.optDouble("overallScore", 85.0),
             status = o.optString("status", "Active"),
             createdAt = o.optLong("createdAt"),
+            photoPath = o.optString("photoPath"),
+            monthlyFee = o.optLong("monthlyFee", 5000L),
+            gender = o.optString("gender", "Male"),
+            dateOfBirth = o.optString("dateOfBirth"),
+            address = o.optString("address"),
           )
       }
 
@@ -461,6 +482,11 @@ class BackupRestoreManager(private val db: EmsDatabase) {
             appliedDate = o.optString("appliedDate"),
             notes = o.optString("notes"),
             createdAt = o.optLong("createdAt"),
+            photoPath = o.optString("photoPath"),
+            gender = o.optString("gender", "Male"),
+            dateOfBirth = o.optString("dateOfBirth"),
+            address = o.optString("address"),
+            monthlyFee = o.optLong("monthlyFee", 5000L),
           )
       }
 
@@ -481,6 +507,8 @@ class BackupRestoreManager(private val db: EmsDatabase) {
             paymentMethod = o.optString("paymentMethod", "Cash"),
             dateLabel = o.optString("dateLabel"),
             createdAt = o.optLong("createdAt"),
+            billingMonth = o.optString("billingMonth", "Dec 2026"),
+            feeStatus = o.optString("feeStatus", "Paid"),
           )
       }
 

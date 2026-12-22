@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.entity.StaffEntity
 import com.example.data.local.entity.TeacherEntity
@@ -38,7 +39,6 @@ import com.example.ui.components.GlassDialog
 import com.example.ui.components.GlassOutlinedButton
 import com.example.ui.components.GlassTabBar
 import com.example.ui.components.GlassTextField
-import com.example.ui.theme.EmsColors
 import com.example.ui.theme.EmsThemeTokens
 import com.example.ui.viewmodel.EmsMainViewModel
 import com.example.ui.viewmodel.EmsWorkspaceUiState
@@ -51,7 +51,7 @@ fun TeachersAndStaffModuleScreen(
   onBackClick: () -> Unit,
 ) {
   val glass = EmsThemeTokens.glass
-  val instId = uiState.activeInstitution?.id ?: "inst_school_01"
+  val instId = uiState.activeInstitution?.id ?: ""
 
   var tab by remember { mutableStateOf("Teachers") }
   var query by remember { mutableStateOf("") }
@@ -144,11 +144,11 @@ fun TeachersAndStaffModuleScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
               ) {
-                ModuleAvatarBadge(t.fullName, EmsColors.EmeraldGlow)
+                ModuleAvatarBadge(t.fullName, glass.emeraldGlow)
                 Column(modifier = Modifier.weight(1f)) {
-                  Text(t.fullName, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary)
-                  Text("${t.employeeCode} • ${t.department}", color = glass.emeraldGlow, style = MaterialTheme.typography.bodyMedium)
-                  Text("${t.qualification} • ${t.phone} • Salary: ${formatRs(t.salary)}", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall)
+                  Text(t.fullName, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                  Text("${t.employeeCode} • ${t.department}", color = glass.emeraldGlow, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                  Text("${t.qualification} • ${t.phone} • Salary: ${formatRs(t.salary)}", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 RecordActionButtons(
                   onEdit = {
@@ -176,11 +176,11 @@ fun TeachersAndStaffModuleScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
               ) {
-                ModuleAvatarBadge(s.fullName, EmsColors.GoldAccent)
+                ModuleAvatarBadge(s.fullName, glass.goldAccent)
                 Column(modifier = Modifier.weight(1f)) {
-                  Text(s.fullName, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary)
-                  Text("${s.employeeCode} • ${s.designation}", color = glass.goldAccent, style = MaterialTheme.typography.bodyMedium)
-                  Text("${s.department} • ${s.phone} • Salary: ${formatRs(s.salary)}", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall)
+                  Text(s.fullName, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                  Text("${s.employeeCode} • ${s.designation}", color = glass.goldAccent, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                  Text("${s.department} • ${s.phone} • Salary: ${formatRs(s.salary)}", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 RecordActionButtons(
                   onEdit = {
@@ -211,7 +211,7 @@ fun TeachersAndStaffModuleScreen(
       title = if (editTeacher == null) "Add Faculty Member" else "Edit Faculty Member",
     ) {
       Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (err != null) Text(err!!, color = EmsColors.CoralRed, style = MaterialTheme.typography.bodySmall)
+        if (err != null) Text(err!!, color = glass.dangerGlow, style = MaterialTheme.typography.bodySmall)
         GlassTextField(value = code, onValueChange = { code = it }, label = "Employee Code", leadingIcon = Icons.Rounded.Badge)
         GlassTextField(value = name, onValueChange = { name = it }, label = "Full Name", leadingIcon = Icons.Rounded.Person)
         GlassTextField(value = dept, onValueChange = { dept = it }, label = "Department / Subject", leadingIcon = Icons.Rounded.Work)
@@ -265,7 +265,7 @@ fun TeachersAndStaffModuleScreen(
       title = if (editStaff == null) "Add Staff Member" else "Edit Staff Member",
     ) {
       Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (err != null) Text(err!!, color = EmsColors.CoralRed, style = MaterialTheme.typography.bodySmall)
+        if (err != null) Text(err!!, color = glass.dangerGlow, style = MaterialTheme.typography.bodySmall)
         GlassTextField(value = code, onValueChange = { code = it }, label = "Staff Code", leadingIcon = Icons.Rounded.Badge)
         GlassTextField(value = name, onValueChange = { name = it }, label = "Full Name", leadingIcon = Icons.Rounded.Person)
         GlassTextField(value = desig, onValueChange = { desig = it }, label = "Designation", leadingIcon = Icons.Rounded.Work)

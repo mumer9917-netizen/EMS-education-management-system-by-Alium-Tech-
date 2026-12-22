@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -47,6 +48,9 @@ import com.example.ui.components.LiquidGlassBackground
 import com.example.ui.theme.EmsThemeTokens
 import com.example.ui.viewmodel.AuthOperationState
 
+import androidx.compose.material.icons.rounded.AddBusiness
+import com.example.ui.components.GlassOutlinedButton
+
 @Composable
 fun RegisterScreen(
   institutions: List<Institution>,
@@ -61,6 +65,7 @@ fun RegisterScreen(
     role: EmsRole,
     institutionId: String,
   ) -> Unit,
+  onOpenInstitutionSetup: () -> Unit = {},
   onNavigateToLogin: () -> Unit,
   onBackClick: () -> Unit,
 ) {
@@ -71,7 +76,13 @@ fun RegisterScreen(
   var password by remember { mutableStateOf("") }
   var confirmPassword by remember { mutableStateOf("") }
   var selectedRole by remember { mutableStateOf(EmsRole.INSTITUTION_ADMIN) }
-  var selectedInst by remember(selectedInstitutionId) { mutableStateOf(selectedInstitutionId) }
+  var selectedInst by remember(selectedInstitutionId, institutions) {
+    mutableStateOf(
+      selectedInstitutionId.takeIf { id -> institutions.any { it.id == id } }
+        ?: institutions.firstOrNull()?.id
+        ?: ""
+    )
+  }
 
   LiquidGlassBackground {
     Column(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
@@ -87,6 +98,7 @@ fun RegisterScreen(
             Modifier.widthIn(max = 560.dp)
               .fillMaxSize()
               .verticalScroll(rememberScrollState())
+              .imePadding()
               .padding(horizontal = 16.dp, vertical = 12.dp),
           verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -108,6 +120,19 @@ fun RegisterScreen(
                   selectedItem = active,
                   labelFor = { it.name },
                   onSelect = { selectedInst = it.id },
+                )
+              } else {
+                Text(
+                  text = "No institution registered yet. Please add your School, Academy, or College first.",
+                  style = MaterialTheme.typography.bodyMedium,
+                  color = glass.goldAccent,
+                )
+                GlassOutlinedButton(
+                  text = "Register Institution First",
+                  onClick = onOpenInstitutionSetup,
+                  leadingIcon = Icons.Rounded.AddBusiness,
+                  accentColor = glass.goldAccent,
+                  modifier = Modifier.fillMaxWidth(),
                 )
               }
 

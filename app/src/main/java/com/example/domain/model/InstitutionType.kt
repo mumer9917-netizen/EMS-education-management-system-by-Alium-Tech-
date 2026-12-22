@@ -50,35 +50,14 @@ enum class InstitutionType(
   COLLEGE(
     displayName = "College",
     subtitle = "Intermediate & degree programs, labs, hostel, library & exams",
-    defaultModules =
-      setOf(
-        EmsModule.STUDENTS,
-        EmsModule.TEACHERS,
-        EmsModule.ADMISSIONS,
-        EmsModule.ATTENDANCE,
-        EmsModule.FEES_ACCOUNTS,
-        EmsModule.EXAMS_RESULTS,
-        EmsModule.ACADEMICS,
-        EmsModule.TIMETABLE,
-        EmsModule.LIBRARY,
-        EmsModule.TRANSPORT,
-        EmsModule.HOSTEL,
-        EmsModule.HR_PAYROLL,
-        EmsModule.COMMUNICATION,
-        EmsModule.REPORTS_ANALYTICS,
-        EmsModule.CERTIFICATES,
-        EmsModule.EVENTS,
-        EmsModule.COMPLAINTS,
-      ),
-  ),
-  UNIVERSITY(
-    displayName = "University",
-    subtitle = "Departments, credit programs, research library, hostel & payroll",
     defaultModules = EmsModule.entries.toSet(),
   );
 
   companion object {
     fun fromNameOrDefault(raw: String): InstitutionType =
-      entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: SCHOOL
+      when {
+        raw.equals("UNIVERSITY", ignoreCase = true) -> COLLEGE
+        else -> entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: SCHOOL
+      }
   }
 }

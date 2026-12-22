@@ -1,6 +1,6 @@
 {
   "name": "EMS",
-  "description": "Education Management System for Schools, Academies, Colleges, and Universities. Happy Institute, Happy Future.",
+  "description": "Education Management System for Schools, Academies, and Colleges. Happy Institute, Happy Future.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

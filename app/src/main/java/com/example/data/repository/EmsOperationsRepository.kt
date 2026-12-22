@@ -81,10 +81,15 @@ class EmsOperationsRepository(private val db: EmsDatabase) {
           guardianPhone = admission.phone,
           attendanceRate = 100,
           feePaid = 0L,
-          feeDue = 25000L,
+          feeDue = admission.monthlyFee.coerceAtLeast(0L),
           overallScore = 85.0,
           status = "Active",
           createdAt = now,
+          photoPath = admission.photoPath,
+          monthlyFee = admission.monthlyFee.coerceAtLeast(0L),
+          gender = admission.gender,
+          dateOfBirth = admission.dateOfBirth,
+          address = admission.address,
         )
       )
     }
@@ -103,8 +108,37 @@ class EmsOperationsRepository(private val db: EmsDatabase) {
     if (item.personName.trim().isBlank()) {
       return Result.failure(IllegalArgumentException("Person name is required."))
     }
-    ops.upsertAttendance(item)
+    db.withTransaction {
+      ops.upsertAttendance(item)
+      if (item.personType.equals("Student", ignoreCase = true)) {
+        recomputeStudentAttendanceRate(item.institutionId, item.personId)
+      }
+    }
     return Result.success(Unit)
+  }
+
+  suspend fun markBatchAttendance(items: List<AttendanceRecordEntity>): Result<Int> {
+    if (items.isEmpty()) return Result.success(0)
+    db.withTransaction {
+      items.forEach { ops.upsertAttendance(it) }
+      items
+        .filter { it.personType.equals("Student", ignoreCase = true) }
+        .map { it.institutionId to it.personId }
+        .distinct()
+        .forEach { (instId, studentId) ->
+          recomputeStudentAttendanceRate(instId, studentId)
+        }
+    }
+    return Result.success(items.size)
+  }
+
+  private suspend fun recomputeStudentAttendanceRate(institutionId: String, studentId: String) {
+    val student = records.getStudentById(studentId, institutionId) ?: return
+    val history = ops.getAttendanceForPerson(institutionId, studentId)
+    if (history.isEmpty()) return
+    val attendedCount = history.count { it.status == "Present" || it.status == "Late" }
+    val pct = ((attendedCount * 100.0) / history.size).toInt().coerceIn(0, 100)
+    records.upsertStudent(student.copy(attendanceRate = pct))
   }
 
   suspend fun deleteAttendance(id: String, institutionId: String) =
@@ -131,6 +165,8 @@ class EmsOperationsRepository(private val db: EmsDatabase) {
     scholarshipNote: String,
     paymentMethod: String,
     dateLabel: String,
+    billingMonth: String = "Dec 2026",
+    feeStatus: String = "Paid",
   ): Result<FeeTransactionEntity> {
     if (studentName.isBlank() || amountPaid <= 0L) {
       return Result.failure(IllegalArgumentException("Select a student and enter a positive payment amount."))
@@ -150,8 +186,17 @@ class EmsOperationsRepository(private val db: EmsDatabase) {
         paymentMethod = paymentMethod,
         dateLabel = dateLabel,
         createdAt = now,
+        billingMonth = billingMonth,
+        feeStatus = feeStatus,
       )
     db.withTransaction {
+      // Remove any pending placeholder voucher for the same student & billingMonth when full payment recorded
+      if (feeStatus == "Paid") {
+        val existingMonthVouchers = ops.getFeeTransactionsByMonth(institutionId, billingMonth)
+        existingMonthVouchers
+          .filter { it.studentId == studentId && it.feeStatus == "Pending" }
+          .forEach { ops.deleteFeeTransaction(it.id, institutionId) }
+      }
       ops.upsertFeeTransaction(tx)
       val student = records.getStudentById(studentId, institutionId)
       if (student != null) {
@@ -169,8 +214,8 @@ class EmsOperationsRepository(private val db: EmsDatabase) {
           id = "ei_${UUID.randomUUID().toString().take(8)}",
           institutionId = institutionId,
           entryType = "Income",
-          title = "Fee Receipt $receipt ($studentName)",
-          category = "Tuition Fee",
+          title = "Fee Receipt $receipt ($studentName • $billingMonth)",
+          category = "Monthly Fee",
           amount = amountPaid,
           dateLabel = dateLabel,
           notes = paymentMethod,
@@ -179,6 +224,46 @@ class EmsOperationsRepository(private val db: EmsDatabase) {
       )
     }
     return Result.success(tx)
+  }
+
+  suspend fun generateMonthlyVouchers(
+    institutionId: String,
+    billingMonth: String,
+    dateLabel: String,
+  ): Result<Int> {
+    val activeStudents =
+      records.getStudentsSnapshotByInstitution(institutionId).filter { it.status.equals("Active", true) }
+    val existing = ops.getFeeTransactionsByMonth(institutionId, billingMonth)
+    val alreadyCovered = existing.map { it.studentId }.toSet()
+    val pendingStudents = activeStudents.filter { it.id !in alreadyCovered }
+    if (pendingStudents.isEmpty()) return Result.success(0)
+
+    val now = System.currentTimeMillis()
+    db.withTransaction {
+      pendingStudents.forEachIndexed { idx, stu ->
+        val fee = stu.monthlyFee.coerceAtLeast(1000L)
+        val voucherNo = "CHLN-${billingMonth.take(3).uppercase()}-${(100 + idx)}"
+        ops.upsertFeeTransaction(
+          FeeTransactionEntity(
+            id = "ft_m_${billingMonth.replace(" ", "_")}_${stu.id}",
+            institutionId = institutionId,
+            studentId = stu.id,
+            studentName = stu.fullName,
+            receiptNumber = voucherNo,
+            amountPaid = 0L,
+            discount = 0L,
+            scholarshipNote = "Monthly Tuition ($billingMonth)",
+            paymentMethod = "Pending",
+            dateLabel = dateLabel,
+            createdAt = now - idx,
+            billingMonth = billingMonth,
+            feeStatus = "Pending",
+          )
+        )
+        records.upsertStudent(stu.copy(feeDue = stu.feeDue + fee))
+      }
+    }
+    return Result.success(pendingStudents.size)
   }
 
   suspend fun deleteFeeTransaction(id: String, institutionId: String) =

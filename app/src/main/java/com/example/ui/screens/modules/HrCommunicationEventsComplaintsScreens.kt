@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -37,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.entity.ComplaintEntity
 import com.example.data.local.entity.EventEntity
@@ -51,7 +53,6 @@ import com.example.ui.components.GlassDialog
 import com.example.ui.components.GlassOutlinedButton
 import com.example.ui.components.GlassTabBar
 import com.example.ui.components.GlassTextField
-import com.example.ui.theme.EmsColors
 import com.example.ui.theme.EmsThemeTokens
 import com.example.ui.viewmodel.EmsMainViewModel
 import com.example.ui.viewmodel.EmsModulesViewModel
@@ -68,7 +69,7 @@ fun HrPayrollModuleScreen(
   onBackClick: () -> Unit,
 ) {
   val glass = EmsThemeTokens.glass
-  val instId = uiState.activeInstitution?.id ?: "inst_school_01"
+  val instId = uiState.activeInstitution?.id ?: ""
 
   var tab by remember { mutableStateOf("Payroll") }
   var query by remember { mutableStateOf("") }
@@ -134,13 +135,20 @@ fun HrPayrollModuleScreen(
             GlassCard(modifier = Modifier.fillMaxWidth(), glowColor = tone.copy(alpha = 0.45f), contentPadding = PaddingValues(14.dp)) {
               Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                  Column(modifier = Modifier.weight(1f)) {
+                  Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                      Text(pay.employeeName, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary)
+                      Text(
+                        pay.employeeName,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = glass.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                      )
                       StatusPill(pay.status, tone)
                     }
-                    Text("${pay.roleTitle} • ${pay.monthLabel}", color = glass.cyanGlow, style = MaterialTheme.typography.bodyMedium)
-                    Text("Basic: ${formatRs(pay.basicSalary)} + Allow: ${formatRs(pay.allowances)} - Ded: ${formatRs(pay.deductions)} = Net: ${formatRs(pay.netSalary)}", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall)
+                    Text("${pay.roleTitle} • ${pay.monthLabel}", color = glass.cyanGlow, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Basic: ${formatRs(pay.basicSalary)} + Allow: ${formatRs(pay.allowances)} - Ded: ${formatRs(pay.deductions)} = Net: ${formatRs(pay.netSalary)}", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                   }
                   RecordActionButtons(
                     onEdit = {
@@ -178,19 +186,26 @@ fun HrPayrollModuleScreen(
             val tone =
               when (lv.status) {
                 "Approved" -> glass.emeraldGlow
-                "Rejected" -> EmsColors.CoralRed
+                "Rejected" -> glass.dangerGlow
                 else -> glass.goldAccent
               }
             GlassCard(modifier = Modifier.fillMaxWidth(), glowColor = tone.copy(alpha = 0.45f), contentPadding = PaddingValues(14.dp)) {
               Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                  Column(modifier = Modifier.weight(1f)) {
+                  Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                      Text(lv.applicantName, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary)
+                      Text(
+                        lv.applicantName,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = glass.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                      )
                       StatusPill(lv.status, tone)
                     }
-                    Text("${lv.applicantType} • ${lv.leaveType} Leave (${lv.dateRange})", color = glass.cyanGlow, style = MaterialTheme.typography.bodyMedium)
-                    Text(lv.reason, color = glass.textSecondary, style = MaterialTheme.typography.bodySmall)
+                    Text("${lv.applicantType} • ${lv.leaveType} Leave (${lv.dateRange})", color = glass.cyanGlow, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(lv.reason, color = glass.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                   }
                   RecordActionButtons(onDelete = { modulesViewModel.deleteLeaveRequest(lv.id, instId) })
                 }
@@ -207,7 +222,7 @@ fun HrPayrollModuleScreen(
                       text = "Reject",
                       onClick = { modulesViewModel.saveLeaveRequest(lv.copy(status = "Rejected")) { feedback = "Rejected leave for ${lv.applicantName}." } },
                       leadingIcon = Icons.Rounded.Close,
-                      accentColor = EmsColors.CoralRed,
+                      accentColor = glass.dangerGlow,
                       modifier = Modifier.weight(1f),
                     )
                   }
@@ -231,8 +246,8 @@ fun HrPayrollModuleScreen(
     var err by remember { mutableStateOf<String?>(null) }
 
     GlassDialog(onDismissRequest = { showPayrollDialog = false }, title = if (editingPayroll == null) "Generate Payroll Slip" else "Edit Payroll") {
-      Column(modifier = Modifier.heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (err != null) Text(err!!, color = EmsColors.CoralRed, style = MaterialTheme.typography.bodySmall)
+      Column(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (err != null) Text(err!!, color = glass.dangerGlow, style = MaterialTheme.typography.bodySmall)
         GlassTextField(value = name, onValueChange = { name = it }, label = "Employee Name", leadingIcon = Icons.Rounded.Person)
         GlassTextField(value = roleTitle, onValueChange = { roleTitle = it }, label = "Role / Designation", leadingIcon = Icons.Rounded.Badge)
         GlassTextField(value = month, onValueChange = { month = it }, label = "Salary Month")
@@ -285,8 +300,8 @@ fun HrPayrollModuleScreen(
     var err by remember { mutableStateOf<String?>(null) }
 
     GlassDialog(onDismissRequest = { showLeaveDialog = false }, title = "New Leave Application") {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (err != null) Text(err!!, color = EmsColors.CoralRed, style = MaterialTheme.typography.bodySmall)
+      Column(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (err != null) Text(err!!, color = glass.dangerGlow, style = MaterialTheme.typography.bodySmall)
         GlassTextField(value = name, onValueChange = { name = it }, label = "Applicant Name")
         GlassTabBar(items = listOf("Teacher", "Staff", "Student"), selectedItem = appType, labelFor = { it }, onSelect = { appType = it })
         GlassTabBar(items = listOf("Sick", "Casual", "Annual"), selectedItem = leaveType, labelFor = { it }, onSelect = { leaveType = it })
@@ -336,7 +351,7 @@ fun CommunicationAndNoticesScreen(
 ) {
   val glass = EmsThemeTokens.glass
   val context = LocalContext.current
-  val instId = uiState.activeInstitution?.id ?: "inst_school_01"
+  val instId = uiState.activeInstitution?.id ?: ""
 
   var tab by remember { mutableStateOf(initialTab) }
   var query by remember { mutableStateOf("") }
@@ -416,13 +431,20 @@ fun CommunicationAndNoticesScreen(
               onClick = { modulesViewModel.markMessageRead(msg) },
             ) {
               Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(msg.subject, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary)
+                    Text(
+                      msg.subject,
+                      style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                      color = glass.textPrimary,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                      modifier = Modifier.weight(1f, fill = false),
+                    )
                     StatusPill(if (msg.isRead) "Read" else "New", if (msg.isRead) glass.textSecondary else glass.cyanGlow)
                   }
-                  Text("From ${msg.senderName} → To ${msg.recipientRole} • ${msg.dateLabel}", color = glass.goldAccent, style = MaterialTheme.typography.labelMedium)
-                  Text(msg.body, color = glass.textSecondary, style = MaterialTheme.typography.bodyMedium)
+                  Text("From ${msg.senderName} → To ${msg.recipientRole} • ${msg.dateLabel}", color = glass.goldAccent, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                  Text(msg.body, color = glass.textSecondary, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
                 RecordActionButtons(onDelete = { modulesViewModel.deleteMessage(msg.id, instId) })
               }
@@ -454,9 +476,9 @@ fun CommunicationAndNoticesScreen(
             onClick = { mainViewModel.markNoticeRead(notice.id) },
           ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-              Column(modifier = Modifier.weight(1f)) {
-                Text(notice.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary)
-                Text("${notice.category} • ${notice.dateLabel}", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall)
+              Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
+                Text(notice.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${notice.category} • ${notice.dateLabel}", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
               }
               StatusPill(if (notice.isRead) "Read" else "Unread", if (notice.isRead) glass.emeraldGlow else glass.goldAccent)
               RecordActionButtons(onDelete = { mainViewModel.deleteNotice(notice.id) })
@@ -475,8 +497,8 @@ fun CommunicationAndNoticesScreen(
     var err by remember { mutableStateOf<String?>(null) }
 
     GlassDialog(onDismissRequest = { showMessageDialog = false }, title = "New Internal Message") {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (err != null) Text(err!!, color = EmsColors.CoralRed, style = MaterialTheme.typography.bodySmall)
+      Column(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (err != null) Text(err!!, color = glass.dangerGlow, style = MaterialTheme.typography.bodySmall)
         GlassTextField(value = sender, onValueChange = { sender = it }, label = "Sender Name", leadingIcon = Icons.Rounded.Person)
         GlassTabBar(items = listOf("All", "Teachers", "Parents", "Students"), selectedItem = targetRole, labelFor = { it }, onSelect = { targetRole = it })
         GlassTextField(value = subject, onValueChange = { subject = it }, label = "Subject", leadingIcon = Icons.Rounded.Mail)
@@ -520,8 +542,8 @@ fun CommunicationAndNoticesScreen(
     var err by remember { mutableStateOf<String?>(null) }
 
     GlassDialog(onDismissRequest = { showNoticeDialog = false }, title = "Post Local Announcement") {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (err != null) Text(err!!, color = EmsColors.CoralRed, style = MaterialTheme.typography.bodySmall)
+      Column(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (err != null) Text(err!!, color = glass.dangerGlow, style = MaterialTheme.typography.bodySmall)
         GlassTextField(value = title, onValueChange = { title = it }, label = "Announcement Title", leadingIcon = Icons.Rounded.Campaign)
         GlassTabBar(items = listOf("Announcement", "Exam", "Fee", "Holiday"), selectedItem = category, labelFor = { it }, onSelect = { category = it })
         GlassTextField(value = dateLabel, onValueChange = { dateLabel = it }, label = "Date")
@@ -565,7 +587,7 @@ fun EventsModuleScreen(
   onBackClick: () -> Unit,
 ) {
   val glass = EmsThemeTokens.glass
-  val instId = uiState.activeInstitution?.id ?: "inst_school_01"
+  val instId = uiState.activeInstitution?.id ?: ""
 
   var query by remember { mutableStateOf("") }
   var categoryFilter by remember { mutableStateOf("All") }
@@ -627,14 +649,21 @@ fun EventsModuleScreen(
             }
           GlassCard(modifier = Modifier.fillMaxWidth(), glowColor = tone.copy(alpha = 0.45f), contentPadding = PaddingValues(14.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-              Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+              Column(modifier = Modifier.weight(1f).padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                  Text(ev.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary)
+                  Text(
+                    ev.title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = glass.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                  )
                   StatusPill(ev.category, tone)
                 }
-                Text("${ev.dateLabel} • Venue: ${ev.venue}", color = tone, style = MaterialTheme.typography.bodyMedium)
+                Text("${ev.dateLabel} • Venue: ${ev.venue}", color = tone, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (ev.description.isNotBlank()) {
-                  Text(ev.description, color = glass.textSecondary, style = MaterialTheme.typography.bodySmall)
+                  Text(ev.description, color = glass.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
               }
               RecordActionButtons(
@@ -660,8 +689,8 @@ fun EventsModuleScreen(
     var err by remember { mutableStateOf<String?>(null) }
 
     GlassDialog(onDismissRequest = { showDialog = false }, title = if (editing == null) "Schedule Event / Holiday" else "Edit Event") {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (err != null) Text(err!!, color = EmsColors.CoralRed, style = MaterialTheme.typography.bodySmall)
+      Column(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (err != null) Text(err!!, color = glass.dangerGlow, style = MaterialTheme.typography.bodySmall)
         GlassTextField(value = title, onValueChange = { title = it }, label = "Event Title", leadingIcon = Icons.Rounded.Event)
         GlassTabBar(items = listOf("Academic", "Holiday", "Sports", "Cultural"), selectedItem = category, labelFor = { it }, onSelect = { category = it })
         GlassTextField(value = dateLabel, onValueChange = { dateLabel = it }, label = "Date")
@@ -707,7 +736,7 @@ fun ComplaintsModuleScreen(
   onBackClick: () -> Unit,
 ) {
   val glass = EmsThemeTokens.glass
-  val instId = uiState.activeInstitution?.id ?: "inst_school_01"
+  val instId = uiState.activeInstitution?.id ?: ""
 
   var query by remember { mutableStateOf("") }
   var statusFilter by remember { mutableStateOf("All") }
@@ -764,20 +793,27 @@ fun ComplaintsModuleScreen(
             when (cmp.status) {
               "Resolved" -> glass.emeraldGlow
               "In Review" -> glass.goldAccent
-              else -> EmsColors.CoralRed
+              else -> glass.dangerGlow
             }
           GlassCard(modifier = Modifier.fillMaxWidth(), glowColor = tone.copy(alpha = 0.45f), contentPadding = PaddingValues(14.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
               Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
                   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(cmp.subject, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary)
+                    Text(
+                      cmp.subject,
+                      style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                      color = glass.textPrimary,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                      modifier = Modifier.weight(1f, fill = false),
+                    )
                     StatusPill(cmp.status, tone)
                   }
-                  Text("${cmp.category} • By ${cmp.submittedBy} • ${cmp.dateLabel}", color = glass.cyanGlow, style = MaterialTheme.typography.labelMedium)
-                  Text(cmp.details, color = glass.textSecondary, style = MaterialTheme.typography.bodySmall)
+                  Text("${cmp.category} • By ${cmp.submittedBy} • ${cmp.dateLabel}", color = glass.cyanGlow, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                  Text(cmp.details, color = glass.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
                   if (cmp.responseNote.isNotBlank()) {
-                    Text("Admin Response: ${cmp.responseNote}", color = glass.emeraldGlow, style = MaterialTheme.typography.bodySmall)
+                    Text("Admin Response: ${cmp.responseNote}", color = glass.emeraldGlow, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                   }
                 }
                 RecordActionButtons(
@@ -808,8 +844,8 @@ fun ComplaintsModuleScreen(
       onDismissRequest = { showDialog = false },
       title = if (editing == null) "Submit Complaint / Feedback" else "Update Ticket & Response",
     ) {
-      Column(modifier = Modifier.heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (err != null) Text(err!!, color = EmsColors.CoralRed, style = MaterialTheme.typography.bodySmall)
+      Column(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (err != null) Text(err!!, color = glass.dangerGlow, style = MaterialTheme.typography.bodySmall)
         GlassTextField(value = submittedBy, onValueChange = { submittedBy = it }, label = "Submitted By", leadingIcon = Icons.Rounded.Person)
         GlassTabBar(items = listOf("Academics", "Transport", "Hostel", "Facilities", "Feedback"), selectedItem = category, labelFor = { it }, onSelect = { category = it })
         GlassTextField(value = subject, onValueChange = { subject = it }, label = "Subject", leadingIcon = Icons.Rounded.Feedback)

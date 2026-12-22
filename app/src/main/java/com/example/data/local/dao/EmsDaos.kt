@@ -48,6 +48,12 @@ interface InstitutionDao {
 
   @Query("SELECT * FROM academic_sessions WHERE institutionId = :institutionId ORDER BY createdAt DESC")
   fun observeSessions(institutionId: String): Flow<List<AcademicSessionEntity>>
+
+  @Query("DELETE FROM institutions WHERE id = :id OR type = 'UNIVERSITY'")
+  suspend fun deleteUniversityInstitutions(id: String = "inst_university_04")
+
+  @Query("DELETE FROM institutions WHERE id = :id")
+  suspend fun deleteInstitutionById(id: String)
 }
 
 @Dao
@@ -79,6 +85,9 @@ interface AuthAndRoleDao {
   @Update
   suspend fun updateUser(user: UserEntity)
 
+  @Query("SELECT COUNT(*) FROM roles")
+  suspend fun countRoles(): Int
+
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   suspend fun insertRoles(roles: List<RoleEntity>)
 
@@ -96,6 +105,9 @@ interface AcademicRecordsDao {
 
   @Query("SELECT * FROM students ORDER BY rollNumber ASC")
   suspend fun getAllStudentsSnapshot(): List<StudentEntity>
+
+  @Query("SELECT * FROM students WHERE institutionId = :institutionId ORDER BY rollNumber ASC")
+  suspend fun getStudentsSnapshotByInstitution(institutionId: String): List<StudentEntity>
 
   @Query("SELECT * FROM students WHERE id = :id AND institutionId = :institutionId LIMIT 1")
   suspend fun getStudentById(id: String, institutionId: String): StudentEntity?

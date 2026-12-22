@@ -12,6 +12,8 @@ data class Institution(
   val enabledModules: Set<EmsModule>,
   val createdAt: Long,
   val updatedAt: Long,
+  val principalName: String = "",
+  val logoPath: String = "",
 )
 
 data class EmsUser(
@@ -39,6 +41,11 @@ data class StudentRecord(
   val feeDue: Long,
   val overallScore: Double,
   val status: String,
+  val photoPath: String = "",
+  val monthlyFee: Long = 5000L,
+  val gender: String = "Male",
+  val dateOfBirth: String = "",
+  val address: String = "",
 )
 
 data class TeacherRecord(

@@ -144,11 +144,15 @@ class EmsMainViewModel(
     viewModelScope.launch { repository.selectInstitution(institutionId) }
   }
 
-  fun selectInstitutionType(type: InstitutionType, onSelected: () -> Unit = {}) {
+  fun selectInstitutionType(
+    type: InstitutionType,
+    onExistingFound: () -> Unit = {},
+    onNeedsRegistration: () -> Unit = {},
+  ) {
     viewModelScope.launch {
-      repository.selectInstitutionByType(type)
+      val existing = repository.selectInstitutionByType(type)
       repository.markOnboardingCompleted()
-      onSelected()
+      if (existing != null) onExistingFound() else onNeedsRegistration()
     }
   }
 
@@ -170,7 +174,7 @@ class EmsMainViewModel(
   fun quickDemoLogin(role: EmsRole, onSuccess: () -> Unit) {
     viewModelScope.launch {
       _authOpState.value = AuthOperationState.Loading
-      val instId = uiState.value.activeInstitution?.id ?: "inst_school_01"
+      val instId = uiState.value.activeInstitution?.id ?: ""
       repository
         .quickLoginAsRole(instId, role)
         .onSuccess {
@@ -283,6 +287,8 @@ class EmsMainViewModel(
     address: String,
     sessionName: String,
     enabledModules: Set<EmsModule>,
+    principalName: String = "",
+    logoPath: String = "",
     onSuccess: () -> Unit,
   ) {
     viewModelScope.launch {
@@ -298,6 +304,8 @@ class EmsMainViewModel(
           address = address,
           sessionName = sessionName,
           enabledModules = enabledModules,
+          principalName = principalName,
+          logoPath = logoPath,
         )
         .onSuccess {
           _authOpState.value = AuthOperationState.SuccessMessage("Institution configuration saved locally.")
@@ -306,6 +314,13 @@ class EmsMainViewModel(
         .onFailure { err ->
           _authOpState.value = AuthOperationState.Error(err.message ?: "Unable to save setup.")
         }
+    }
+  }
+
+  fun deleteInstitution(institutionId: String, onDeleted: () -> Unit = {}) {
+    viewModelScope.launch {
+      repository.deleteInstitution(institutionId)
+      onDeleted()
     }
   }
 
@@ -342,24 +357,34 @@ class EmsMainViewModel(
     feeDue: Long,
     overallScore: Double,
     status: String,
+    photoPath: String = "",
+    monthlyFee: Long = 5000L,
+    gender: String = "Male",
+    dateOfBirth: String = "",
+    address: String = "",
     onResult: (Result<Unit>) -> Unit,
   ) {
     val instId = uiState.value.activeInstitution?.id ?: return
     viewModelScope.launch {
       onResult(
         repository.saveStudent(
-          id,
-          instId,
-          rollNumber,
-          fullName,
-          className,
-          guardianName,
-          guardianPhone,
-          attendanceRate,
-          feePaid,
-          feeDue,
-          overallScore,
-          status,
+          id = id,
+          institutionId = instId,
+          rollNumber = rollNumber,
+          fullName = fullName,
+          className = className,
+          guardianName = guardianName,
+          guardianPhone = guardianPhone,
+          attendanceRate = attendanceRate,
+          feePaid = feePaid,
+          feeDue = feeDue,
+          overallScore = overallScore,
+          status = status,
+          photoPath = photoPath,
+          monthlyFee = monthlyFee,
+          gender = gender,
+          dateOfBirth = dateOfBirth,
+          address = address,
         )
       )
     }

@@ -24,9 +24,9 @@ object EmsColors {
   val TealMint = Color(0xFF1DE9B6)
 
   val TextPrimaryDark = Color(0xFFF8FAFC)
-  val TextSecondaryDark = Color(0xFF9FB0CC)
+  val TextSecondaryDark = Color(0xFFA8B9D4)
   val TextPrimaryLight = Color(0xFF0B1528)
-  val TextSecondaryLight = Color(0xFF475569)
+  val TextSecondaryLight = Color(0xFF3E4E68)
 }
 
 @Immutable
@@ -49,6 +49,7 @@ data class EmsGlassPalette(
   val dangerGlow: Color,
   val navBarSurface: Color,
   val navActivePill: Color,
+  val primaryButtonGradient: List<Color>,
 )
 
 val DarkEmsGlassPalette =
@@ -57,10 +58,10 @@ val DarkEmsGlassPalette =
     backgroundTop = EmsColors.AmoledBlack,
     backgroundMid = EmsColors.MidnightNavy,
     backgroundBottom = EmsColors.DeepIndigo,
-    glassSurface = Color(0xB80E1A33),
-    glassSurfaceElevated = Color(0xCC152546),
-    glassBorderTop = Color(0x52FFFFFF),
-    glassBorderBottom = Color(0x2E00E5FF),
+    glassSurface = Color(0xBF0E1B36),
+    glassSurfaceElevated = Color(0xD916284D),
+    glassBorderTop = Color(0x5CE0F2FE),
+    glassBorderBottom = Color(0x3800E5FF),
     textPrimary = EmsColors.TextPrimaryDark,
     textSecondary = EmsColors.TextSecondaryDark,
     goldAccent = EmsColors.GoldAccent,
@@ -69,8 +70,9 @@ val DarkEmsGlassPalette =
     emeraldGlow = EmsColors.EmeraldGlow,
     violetGlow = EmsColors.VioletGlow,
     dangerGlow = EmsColors.CoralRed,
-    navBarSurface = Color(0xEB071022),
+    navBarSurface = Color(0xF0071022),
     navActivePill = Color(0x38FFD54F),
+    primaryButtonGradient = listOf(Color(0xFF1E56D9), Color(0xFF0083B0), Color(0xFF00897B)),
   )
 
 val LightEmsGlassPalette =
@@ -79,20 +81,21 @@ val LightEmsGlassPalette =
     backgroundTop = EmsColors.LightSkyTop,
     backgroundMid = Color(0xFFF0F6FF),
     backgroundBottom = EmsColors.LightSkyBottom,
-    glassSurface = Color(0xD9FFFFFF),
-    glassSurfaceElevated = Color(0xF2FFFFFF),
-    glassBorderTop = Color(0xFFFFFFFF),
-    glassBorderBottom = Color(0x402979FF),
+    glassSurface = Color(0xE6FFFFFF),
+    glassSurfaceElevated = Color(0xFAFFFFFF),
+    glassBorderTop = Color(0xFFB8D1F5),
+    glassBorderBottom = Color(0x731565C0),
     textPrimary = EmsColors.TextPrimaryLight,
     textSecondary = EmsColors.TextSecondaryLight,
-    goldAccent = Color(0xFFB7791F),
-    cyanGlow = Color(0xFF0097A7),
-    blueGlow = Color(0xFF1565C0),
-    emeraldGlow = Color(0xFF00A152),
-    violetGlow = Color(0xFF8E24AA),
-    dangerGlow = Color(0xFFD32F2F),
-    navBarSurface = Color(0xF0FFFFFF),
-    navActivePill = Color(0x261565C0),
+    goldAccent = Color(0xFF9A610C),
+    cyanGlow = Color(0xFF00738A),
+    blueGlow = Color(0xFF1558B8),
+    emeraldGlow = Color(0xFF007B3C),
+    violetGlow = Color(0xFF7B1FA2),
+    dangerGlow = Color(0xFFC62828),
+    navBarSurface = Color(0xF5FFFFFF),
+    navActivePill = Color(0x241558B8),
+    primaryButtonGradient = listOf(Color(0xFF1558B8), Color(0xFF00738A), Color(0xFF007B5F)),
   )
 
 val LocalEmsGlassPalette = staticCompositionLocalOf { DarkEmsGlassPalette }

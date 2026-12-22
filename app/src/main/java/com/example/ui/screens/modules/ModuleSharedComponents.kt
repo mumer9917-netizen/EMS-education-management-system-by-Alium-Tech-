@@ -1,5 +1,6 @@
 package com.example.ui.screens.modules
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -13,10 +14,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -24,6 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
@@ -33,13 +36,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.domain.model.EmsModule
 import com.example.ui.components.GlassButton
@@ -51,6 +60,7 @@ import com.example.ui.components.GlassTopBar
 import com.example.ui.components.LiquidGlassBackground
 import com.example.ui.theme.EmsColors
 import com.example.ui.theme.EmsThemeTokens
+import com.example.util.rememberLocalPhotoBitmap
 
 @Composable
 fun ModuleGlassScaffold(
@@ -67,7 +77,7 @@ fun ModuleGlassScaffold(
   val glass = EmsThemeTokens.glass
   LiquidGlassBackground {
     Box(
-      modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
+      modifier = Modifier.fillMaxSize().navigationBarsPadding().imePadding(),
       contentAlignment = Alignment.TopCenter,
     ) {
       Column(
@@ -246,6 +256,7 @@ fun EmptyModuleStateCard(message: String, onActionClick: (() -> Unit)? = null, a
         text = message,
         style = MaterialTheme.typography.bodyMedium,
         color = glass.textSecondary,
+        textAlign = TextAlign.Center,
       )
       if (onActionClick != null) {
         GlassOutlinedButton(
@@ -262,23 +273,35 @@ fun EmptyModuleStateCard(message: String, onActionClick: (() -> Unit)? = null, a
 
 @Composable
 fun StatusPill(label: String, color: Color) {
+  val glass = EmsThemeTokens.glass
+  val bgAlpha = if (glass.isDark) 0.18f else 0.14f
+  val borderAlpha = if (glass.isDark) 0.55f else 0.65f
   Box(
     modifier =
       Modifier.clip(RoundedCornerShape(10.dp))
-        .background(color.copy(alpha = 0.18f))
-        .border(1.dp, color.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+        .background(color.copy(alpha = bgAlpha))
+        .border(1.dp, color.copy(alpha = borderAlpha), RoundedCornerShape(10.dp))
         .padding(horizontal = 8.dp, vertical = 3.dp),
   ) {
     Text(
       text = label,
       style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
       color = color,
+      maxLines = 1,
+      softWrap = false,
+      overflow = TextOverflow.Ellipsis,
     )
   }
 }
 
 @Composable
-fun ModuleAvatarBadge(name: String, accent: Color) {
+fun ModuleAvatarBadge(
+  name: String,
+  accent: Color,
+  photoPath: String = "",
+  size: Dp = 44.dp,
+) {
+  val photo = rememberLocalPhotoBitmap(photoPath)
   val initials =
     name
       .split(" ")
@@ -288,17 +311,85 @@ fun ModuleAvatarBadge(name: String, accent: Color) {
       .ifBlank { "EM" }
   Box(
     modifier =
-      Modifier.size(44.dp)
+      Modifier.size(size)
         .clip(CircleShape)
         .background(accent.copy(alpha = 0.20f))
-        .border(1.dp, accent.copy(alpha = 0.65f), CircleShape),
+        .border(1.5.dp, accent.copy(alpha = 0.72f), CircleShape),
     contentAlignment = Alignment.Center,
   ) {
-    Text(
-      text = initials,
-      style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-      color = accent,
-    )
+    if (photo != null) {
+      Image(
+        bitmap = photo,
+        contentDescription = "$name photo",
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxSize().clip(CircleShape),
+      )
+    } else {
+      Text(
+        text = initials,
+        style =
+          if (size >= 60.dp) MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+          else MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+        color = accent,
+      )
+    }
+  }
+}
+
+@Composable
+fun StudentPhotoPickerRow(
+  name: String,
+  photoPath: String,
+  accent: Color,
+  onPickPhoto: () -> Unit,
+  onClearPhoto: (() -> Unit)? = null,
+) {
+  val glass = EmsThemeTokens.glass
+  GlassCard(
+    modifier = Modifier.fillMaxWidth(),
+    glowColor = accent.copy(alpha = 0.45f),
+    contentPadding = PaddingValues(12.dp),
+    onClick = onPickPhoto,
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Box(contentAlignment = Alignment.BottomEnd) {
+        ModuleAvatarBadge(name = name.ifBlank { "Student" }, accent = accent, photoPath = photoPath, size = 68.dp)
+        Box(
+          modifier =
+            Modifier.size(24.dp)
+              .clip(CircleShape)
+              .background(Brush.linearGradient(listOf(accent, glass.blueGlow)))
+              .border(1.dp, Color.White.copy(alpha = 0.7f), CircleShape),
+          contentAlignment = Alignment.Center,
+        ) {
+          Icon(Icons.Rounded.CameraAlt, contentDescription = "Pick photo", tint = Color.White, modifier = Modifier.size(14.dp))
+        }
+      }
+      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+          text = if (photoPath.isBlank()) "Add Student Photo" else "Student Photo Attached",
+          style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+          color = glass.textPrimary,
+        )
+        Text(
+          text = "Tap to pick portrait from device gallery (offline & encrypted locally)",
+          style = MaterialTheme.typography.bodySmall,
+          color = glass.textSecondary,
+        )
+      }
+      if (photoPath.isNotBlank() && onClearPhoto != null) {
+        IconButton(
+          onClick = onClearPhoto,
+          modifier = Modifier.minimumInteractiveComponentSize(),
+        ) {
+          Icon(Icons.Rounded.Close, contentDescription = "Remove photo", tint = EmsColors.CoralRed)
+        }
+      }
+    }
   }
 }
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.entity.HostelResidentEntity
 import com.example.data.local.entity.HostelRoomEntity
@@ -42,7 +44,6 @@ import com.example.ui.components.GlassDialog
 import com.example.ui.components.GlassOutlinedButton
 import com.example.ui.components.GlassTabBar
 import com.example.ui.components.GlassTextField
-import com.example.ui.theme.EmsColors
 import com.example.ui.theme.EmsThemeTokens
 import com.example.ui.viewmodel.EmsModulesViewModel
 import com.example.ui.viewmodel.EmsOperationsUiState
@@ -57,7 +58,7 @@ fun LibraryModuleScreen(
   onBackClick: () -> Unit,
 ) {
   val glass = EmsThemeTokens.glass
-  val instId = uiState.activeInstitution?.id ?: "inst_school_01"
+  val instId = uiState.activeInstitution?.id ?: ""
 
   var tab by remember { mutableStateOf("Catalog") }
   var query by remember { mutableStateOf("") }
@@ -135,7 +136,7 @@ fun LibraryModuleScreen(
           item { EmptyModuleStateCard("No library books match this search.", onActionClick = { showBookDialog = true }, actionLabel = "Add Library Book") }
         } else {
           items(books, key = { it.id }) { book ->
-            val availColor = if (book.availableCopies > 0) glass.emeraldGlow else EmsColors.CoralRed
+            val availColor = if (book.availableCopies > 0) glass.emeraldGlow else glass.dangerGlow
             GlassCard(
               modifier = Modifier.fillMaxWidth(),
               glowColor = glass.cyanGlow.copy(alpha = 0.45f),
@@ -143,10 +144,10 @@ fun LibraryModuleScreen(
             ) {
               Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                  Column(modifier = Modifier.weight(1f)) {
-                    Text(book.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary)
-                    Text("${book.author} • ${book.category}", color = glass.cyanGlow, style = MaterialTheme.typography.bodyMedium)
-                    Text("ISBN: ${book.isbn} • Shelf: ${book.shelfCode}", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall)
+                  Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
+                    Text(book.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${book.author} • ${book.category}", color = glass.cyanGlow, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("ISBN: ${book.isbn} • Shelf: ${book.shelfCode}", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                   }
                   StatusPill("${book.availableCopies}/${book.totalCopies} Free", availColor)
                   RecordActionButtons(
@@ -178,7 +179,7 @@ fun LibraryModuleScreen(
             val tone =
               when (iss.status) {
                 "Returned" -> glass.emeraldGlow
-                "Overdue" -> EmsColors.CoralRed
+                "Overdue" -> glass.dangerGlow
                 else -> glass.goldAccent
               }
             GlassCard(
@@ -188,17 +189,26 @@ fun LibraryModuleScreen(
             ) {
               Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                  Column(modifier = Modifier.weight(1f)) {
+                  Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                      Text(iss.bookTitle, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary)
+                      Text(
+                        iss.bookTitle,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = glass.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                      )
                       StatusPill(iss.status, tone)
                     }
-                    Text("Borrower: ${iss.borrowerName}", color = glass.cyanGlow, style = MaterialTheme.typography.bodyMedium)
+                    Text("Borrower: ${iss.borrowerName}", color = glass.cyanGlow, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                       "Issued: ${iss.issueDate} • Due: ${iss.dueDate}" +
                         if (iss.fineAmount > 0L) " • Fine: ${formatRs(iss.fineAmount)}" else "",
                       color = glass.textSecondary,
                       style = MaterialTheme.typography.bodySmall,
+                      maxLines = 2,
+                      overflow = TextOverflow.Ellipsis,
                     )
                   }
                   RecordActionButtons(onDelete = { modulesViewModel.deleteLibraryIssue(iss.id, instId) })
@@ -232,8 +242,8 @@ fun LibraryModuleScreen(
       onDismissRequest = { showBookDialog = false },
       title = if (editingBook == null) "Add Library Book" else "Edit Library Book",
     ) {
-      Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (err != null) Text(err!!, color = EmsColors.CoralRed, style = MaterialTheme.typography.bodySmall)
+      Column(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (err != null) Text(err!!, color = glass.dangerGlow, style = MaterialTheme.typography.bodySmall)
         GlassTextField(value = title, onValueChange = { title = it }, label = "Book Title", leadingIcon = Icons.Rounded.Book)
         GlassTextField(value = author, onValueChange = { author = it }, label = "Author", leadingIcon = Icons.Rounded.Person)
         GlassTextField(value = isbn, onValueChange = { isbn = it }, label = "ISBN")
@@ -287,8 +297,8 @@ fun LibraryModuleScreen(
     var err by remember { mutableStateOf<String?>(null) }
 
     GlassDialog(onDismissRequest = { issueBookTarget = null }, title = "Issue \"${book.title}\"") {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (err != null) Text(err!!, color = EmsColors.CoralRed, style = MaterialTheme.typography.bodySmall)
+      Column(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (err != null) Text(err!!, color = glass.dangerGlow, style = MaterialTheme.typography.bodySmall)
         GlassTextField(value = borrower, onValueChange = { borrower = it }, label = "Borrower Name", leadingIcon = Icons.Rounded.Person)
         GlassTextField(value = issueDate, onValueChange = { issueDate = it }, label = "Issue Date")
         GlassTextField(value = dueDate, onValueChange = { dueDate = it }, label = "Due Date")
@@ -317,7 +327,7 @@ fun LibraryModuleScreen(
     var fine by remember { mutableStateOf(if (iss.status == "Overdue") "150" else "0") }
 
     GlassDialog(onDismissRequest = { returnTarget = null }, title = "Return \"${iss.bookTitle}\"") {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Column(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Borrower: ${iss.borrowerName}", color = glass.textSecondary)
         GlassTextField(value = returnDate, onValueChange = { returnDate = it }, label = "Return Date")
         GlassTextField(value = fine, onValueChange = { fine = it.filter(Char::isDigit) }, label = "Overdue Fine (Rs.)", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
@@ -363,7 +373,7 @@ fun TransportModuleScreen(
   onBackClick: () -> Unit,
 ) {
   val glass = EmsThemeTokens.glass
-  val instId = uiState.activeInstitution?.id ?: "inst_school_01"
+  val instId = uiState.activeInstitution?.id ?: ""
 
   var query by remember { mutableStateOf("") }
   var statusFilter by remember { mutableStateOf("All") }
@@ -425,17 +435,24 @@ fun TransportModuleScreen(
             when (route.maintenanceStatus) {
               "Active" -> glass.emeraldGlow
               "Service Due" -> glass.goldAccent
-              else -> EmsColors.CoralRed
+              else -> glass.dangerGlow
             }
           GlassCard(modifier = Modifier.fillMaxWidth(), glowColor = tone.copy(alpha = 0.45f), contentPadding = PaddingValues(14.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-              Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+              Column(modifier = Modifier.weight(1f).padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                  Text(route.routeName, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary)
+                  Text(
+                    route.routeName,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = glass.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                  )
                   StatusPill(route.maintenanceStatus, tone)
                 }
-                Text("Vehicle: ${route.vehicleNumber} • Driver: ${route.driverName} (${route.driverPhone})", color = glass.cyanGlow, style = MaterialTheme.typography.bodyMedium)
-                Text("${route.assignedStudents} Students • Monthly Fee: ${formatRs(route.monthlyFee)}", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall)
+                Text("Vehicle: ${route.vehicleNumber} • Driver: ${route.driverName} (${route.driverPhone})", color = glass.cyanGlow, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${route.assignedStudents} Students • Monthly Fee: ${formatRs(route.monthlyFee)}", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
               }
               RecordActionButtons(
                 onEdit = {
@@ -455,7 +472,7 @@ fun TransportModuleScreen(
     var routeName by remember { mutableStateOf(editing?.routeName ?: "") }
     var vehicle by remember { mutableStateOf(editing?.vehicleNumber ?: "EMS-BUS-${(10..99).random()}") }
     var driver by remember { mutableStateOf(editing?.driverName ?: "") }
-    var phone by remember { mutableStateOf(editing?.driverPhone ?: "+92 300 ") }
+    var phone by remember { mutableStateOf(editing?.driverPhone ?: "") }
     var riders by remember { mutableStateOf((editing?.assignedStudents ?: 25).toString()) }
     var fee by remember { mutableStateOf((editing?.monthlyFee ?: 3500L).toString()) }
     var maint by remember { mutableStateOf(editing?.maintenanceStatus ?: "Active") }
@@ -465,8 +482,8 @@ fun TransportModuleScreen(
       onDismissRequest = { showDialog = false },
       title = if (editing == null) "Add Transport Route" else "Edit Transport Route",
     ) {
-      Column(modifier = Modifier.heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (err != null) Text(err!!, color = EmsColors.CoralRed, style = MaterialTheme.typography.bodySmall)
+      Column(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (err != null) Text(err!!, color = glass.dangerGlow, style = MaterialTheme.typography.bodySmall)
         GlassTextField(value = routeName, onValueChange = { routeName = it }, label = "Route Name (e.g. Route 1 - Sector G)", leadingIcon = Icons.Rounded.DirectionsBus)
         GlassTextField(value = vehicle, onValueChange = { vehicle = it }, label = "Vehicle Registration #")
         GlassTextField(value = driver, onValueChange = { driver = it }, label = "Driver Name", leadingIcon = Icons.Rounded.Person)
@@ -531,7 +548,7 @@ fun HostelModuleScreen(
   onBackClick: () -> Unit,
 ) {
   val glass = EmsThemeTokens.glass
-  val instId = uiState.activeInstitution?.id ?: "inst_school_01"
+  val instId = uiState.activeInstitution?.id ?: ""
 
   var tab by remember { mutableStateOf("Rooms") }
   var query by remember { mutableStateOf("") }
@@ -599,16 +616,23 @@ fun HostelModuleScreen(
               when (room.status) {
                 "Available" -> glass.emeraldGlow
                 "Full" -> glass.goldAccent
-                else -> EmsColors.CoralRed
+                else -> glass.dangerGlow
               }
             GlassCard(modifier = Modifier.fillMaxWidth(), glowColor = tone.copy(alpha = 0.45f), contentPadding = PaddingValues(14.dp)) {
               Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
                   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("${room.blockName} • Room ${room.roomNumber}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary)
+                    Text(
+                      "${room.blockName} • Room ${room.roomNumber}",
+                      style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                      color = glass.textPrimary,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                      modifier = Modifier.weight(1f, fill = false),
+                    )
                     StatusPill(room.status, tone)
                   }
-                  Text("Occupancy: ${room.occupiedCount}/${room.capacity} beds • Fee: ${formatRs(room.monthlyFee)}/mo", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall)
+                  Text("Occupancy: ${room.occupiedCount}/${room.capacity} beds • Fee: ${formatRs(room.monthlyFee)}/mo", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 RecordActionButtons(
                   onEdit = {
@@ -630,15 +654,22 @@ fun HostelModuleScreen(
           item { EmptyModuleStateCard("No hostel residents allocated.", onActionClick = { showResidentDialog = true }, actionLabel = "Allocate Resident") }
         } else {
           items(list, key = { it.id }) { res ->
-            val feeTone = if (res.feeStatus == "Paid") glass.emeraldGlow else EmsColors.CoralRed
+            val feeTone = if (res.feeStatus == "Paid") glass.emeraldGlow else glass.dangerGlow
             GlassCard(modifier = Modifier.fillMaxWidth(), glowColor = feeTone.copy(alpha = 0.4f), contentPadding = PaddingValues(14.dp)) {
               Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
                   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(res.studentName, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary)
+                    Text(
+                      res.studentName,
+                      style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                      color = glass.textPrimary,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                      modifier = Modifier.weight(1f, fill = false),
+                    )
                     StatusPill("Fee ${res.feeStatus}", feeTone)
                   }
-                  Text("Room ${res.roomNumber} • Roll: ${res.rollNumber} • Attendance: ${res.attendanceStatus}", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall)
+                  Text("Room ${res.roomNumber} • Roll: ${res.rollNumber} • Attendance: ${res.attendanceStatus}", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 RecordActionButtons(
                   onEdit = {
@@ -665,8 +696,8 @@ fun HostelModuleScreen(
     var err by remember { mutableStateOf<String?>(null) }
 
     GlassDialog(onDismissRequest = { showRoomDialog = false }, title = if (editingRoom == null) "Add Hostel Room" else "Edit Hostel Room") {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (err != null) Text(err!!, color = EmsColors.CoralRed, style = MaterialTheme.typography.bodySmall)
+      Column(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (err != null) Text(err!!, color = glass.dangerGlow, style = MaterialTheme.typography.bodySmall)
         GlassTextField(value = block, onValueChange = { block = it }, label = "Hostel Block", leadingIcon = Icons.Rounded.Apartment)
         GlassTextField(value = roomNo, onValueChange = { roomNo = it }, label = "Room Number")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -717,8 +748,8 @@ fun HostelModuleScreen(
     var err by remember { mutableStateOf<String?>(null) }
 
     GlassDialog(onDismissRequest = { showResidentDialog = false }, title = "Allocate Hostel Resident") {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (err != null) Text(err!!, color = EmsColors.CoralRed, style = MaterialTheme.typography.bodySmall)
+      Column(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (err != null) Text(err!!, color = glass.dangerGlow, style = MaterialTheme.typography.bodySmall)
         GlassTextField(value = studentName, onValueChange = { studentName = it }, label = "Student Name", leadingIcon = Icons.Rounded.Person)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           GlassTextField(value = roll, onValueChange = { roll = it }, label = "Roll #", modifier = Modifier.weight(1f))

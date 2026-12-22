@@ -52,6 +52,20 @@ class EmsRepository(
 
   suspend fun initializeApp() {
     EmsDatabaseSeeder(db).seedIfEmpty()
+    institutionDao.deleteUniversityInstitutions()
+    val institutions = institutionDao.getAllInstitutionsSnapshot()
+    val currentPrefs = prefs.preferencesFlow.first()
+    val validInstId =
+      institutions.firstOrNull { it.id == currentPrefs.activeInstitutionId }?.id
+        ?: institutions.firstOrNull()?.id
+        ?: ""
+    if (validInstId != currentPrefs.activeInstitutionId) {
+      prefs.setActiveInstitution(validInstId)
+    }
+    val activeUid = currentPrefs.activeUserId
+    if (!activeUid.isNullOrBlank() && authDao.getUserById(activeUid) == null) {
+      prefs.setActiveUser(null)
+    }
   }
 
   fun observeAllInstitutions(): Flow<List<Institution>> =
@@ -83,6 +97,11 @@ class EmsRepository(
           feeDue = it.feeDue,
           overallScore = it.overallScore,
           status = it.status,
+          photoPath = it.photoPath,
+          monthlyFee = it.monthlyFee,
+          gender = it.gender,
+          dateOfBirth = it.dateOfBirth,
+          address = it.address,
         )
       }
     }
@@ -185,11 +204,11 @@ class EmsRepository(
       recordsDao.observeClasses(institutionId),
     ) { students, teachers, classes ->
       val avgAttendance =
-        if (students.isEmpty()) 96 else students.map { it.attendanceRate }.average().toInt()
+        if (students.isEmpty()) 0 else students.map { it.attendanceRate }.average().toInt()
       val totalCollected = students.sumOf { it.feePaid }
       val totalDue = students.sumOf { it.feeDue }
       val avgSuccess =
-        if (students.isEmpty()) 98 else students.map { it.overallScore }.average().toInt().coerceIn(60, 100)
+        if (students.isEmpty()) 0 else students.map { it.overallScore }.average().toInt().coerceIn(0, 100)
 
       DashboardMetrics(
         totalStudents = students.size,
@@ -214,9 +233,9 @@ class EmsRepository(
       return Result.failure(IllegalArgumentException("Please enter your email/username and password."))
     }
     val user = authDao.findUserByEmail(cleanEmail)
-      ?: return Result.failure(IllegalArgumentException("No EMS account found for $cleanEmail."))
+      ?: return Result.failure(IllegalArgumentException("No account found for $cleanEmail."))
     if (user.passwordHash != PasswordHasher.hash(password)) {
-      return Result.failure(IllegalArgumentException("Incorrect password. Default offline accounts use ems12345."))
+      return Result.failure(IllegalArgumentException("Incorrect password. Please try again."))
     }
     prefs.setActiveInstitution(user.institutionId)
     prefs.setActiveUser(user.id, if (rememberMe) cleanEmail else "")
@@ -225,6 +244,9 @@ class EmsRepository(
   }
 
   suspend fun quickLoginAsRole(institutionId: String, role: EmsRole): Result<EmsUser> {
+    if (institutionId.isBlank() || institutionDao.getInstitutionById(institutionId) == null) {
+      return Result.failure(IllegalStateException("Please register or select an institution first."))
+    }
     val existingForRole = authDao.findFirstUserForRole(institutionId, role.name)
     val user =
       existingForRole
@@ -234,10 +256,10 @@ class EmsRepository(
             UserEntity(
               id = "usr_${UUID.randomUUID().toString().take(8)}",
               institutionId = institutionId,
-              fullName = "${role.title} User",
-              email = "${role.name.lowercase()}.${institutionId.takeLast(2)}@ems.edu",
-              phone = "+92 300 0000000",
-              passwordHash = PasswordHasher.hash("ems12345"),
+              fullName = role.title,
+              email = "${role.name.lowercase()}.${institutionId.takeLast(4)}@campus.local",
+              phone = "",
+              passwordHash = PasswordHasher.hash(UUID.randomUUID().toString()),
               role = role.name,
               qualificationOrGrade = role.description,
               isProfileComplete = true,
@@ -359,30 +381,14 @@ class EmsRepository(
     prefs.setActiveInstitution(institutionId)
   }
 
-  suspend fun selectInstitutionByType(type: InstitutionType): Institution {
-    val existing = institutionDao.getInstitutionById(defaultIdForType(type))
+  suspend fun selectInstitutionByType(type: InstitutionType): Institution? {
+    val existing =
+      institutionDao.getAllInstitutionsSnapshot().firstOrNull { it.type == type.name }
     if (existing != null) {
       prefs.setActiveInstitution(existing.id)
       return existing.toDomain()
     }
-    val now = System.currentTimeMillis()
-    val created =
-      InstitutionEntity(
-        id = defaultIdForType(type),
-        name = "EMS ${type.displayName}",
-        type = type.name,
-        motto = "Happy Institute, Happy Future",
-        email = "admin@ems.edu",
-        phone = "+92 300 0000000",
-        address = "Main Campus",
-        activeSessionName = "2026 - 2027",
-        enabledModulesCsv = type.defaultModules.joinToString(",") { it.name },
-        createdAt = now,
-        updatedAt = now,
-      )
-    institutionDao.upsertInstitution(created)
-    prefs.setActiveInstitution(created.id)
-    return created.toDomain()
+    return null
   }
 
   suspend fun saveInstitutionSetup(
@@ -395,14 +401,23 @@ class EmsRepository(
     address: String,
     sessionName: String,
     enabledModules: Set<EmsModule>,
+    principalName: String = "",
+    logoPath: String = "",
   ): Result<Institution> {
     val cleanName = name.trim()
     if (cleanName.length < 3) {
       return Result.failure(IllegalArgumentException("Institution name must be at least 3 characters."))
     }
-    if (enabledModules.isEmpty()) {
-      return Result.failure(IllegalArgumentException("Select at least one active module."))
+    if (principalName.trim().length < 2) {
+      return Result.failure(IllegalArgumentException("Principal / Director name is required."))
     }
+    if (address.trim().length < 3) {
+      return Result.failure(IllegalArgumentException("Complete campus address is required."))
+    }
+    if (phone.trim().length < 6) {
+      return Result.failure(IllegalArgumentException("Valid contact phone number is required."))
+    }
+    val modulesToSave = enabledModules.ifEmpty { type.defaultModules }
     val now = System.currentTimeMillis()
     val targetId = institutionId?.takeIf { it.isNotBlank() } ?: "inst_${UUID.randomUUID().toString().take(8)}"
     val existing = institutionDao.getInstitutionById(targetId)
@@ -411,20 +426,22 @@ class EmsRepository(
         id = targetId,
         name = cleanName,
         type = type.name,
-        motto = motto.trim().ifBlank { "Happy Institute, Happy Future" },
-        email = email.trim().ifBlank { "info@ems.edu" },
-        phone = phone.trim().ifBlank { "+92 300 0000000" },
-        address = address.trim().ifBlank { "Main Campus" },
+        motto = motto.trim(),
+        email = email.trim(),
+        phone = phone.trim(),
+        address = address.trim(),
         activeSessionName = sessionName.trim().ifBlank { "2026 - 2027" },
-        enabledModulesCsv = enabledModules.joinToString(",") { it.name },
+        enabledModulesCsv = modulesToSave.joinToString(",") { it.name },
         createdAt = existing?.createdAt ?: now,
         updatedAt = now,
+        principalName = principalName.trim(),
+        logoPath = logoPath.trim(),
       )
     institutionDao.upsertInstitution(entity)
     institutionDao.insertSessions(
       listOf(
         AcademicSessionEntity(
-          id = "sess_${targetId.takeLast(4)}",
+          id = "sess_${targetId.takeLast(6)}",
           institutionId = targetId,
           name = entity.activeSessionName,
           startDate = "2026",
@@ -435,7 +452,21 @@ class EmsRepository(
       )
     )
     prefs.setActiveInstitution(targetId)
+    prefs.setOnboardingCompleted(true)
     return Result.success(entity.toDomain())
+  }
+
+  suspend fun deleteInstitution(institutionId: String) {
+    institutionDao.deleteInstitutionById(institutionId)
+    val remaining = institutionDao.getAllInstitutionsSnapshot()
+    val currentPrefs = prefs.preferencesFlow.first()
+    if (currentPrefs.activeInstitutionId == institutionId) {
+      prefs.setActiveInstitution(remaining.firstOrNull()?.id ?: "")
+    }
+    val activeUid = currentPrefs.activeUserId
+    if (!activeUid.isNullOrBlank() && authDao.getUserById(activeUid) == null) {
+      prefs.setActiveUser(null)
+    }
   }
 
   suspend fun saveUserProfile(
@@ -478,6 +509,11 @@ class EmsRepository(
     feeDue: Long,
     overallScore: Double,
     status: String,
+    photoPath: String = "",
+    monthlyFee: Long = 5000L,
+    gender: String = "Male",
+    dateOfBirth: String = "",
+    address: String = "",
   ): Result<Unit> {
     if (fullName.trim().length < 2 || rollNumber.trim().isBlank()) {
       return Result.failure(IllegalArgumentException("Student name and roll number are required."))
@@ -502,6 +538,11 @@ class EmsRepository(
         overallScore = overallScore.coerceIn(0.0, 100.0),
         status = status.ifBlank { "Active" },
         createdAt = now,
+        photoPath = photoPath,
+        monthlyFee = monthlyFee.coerceAtLeast(0L),
+        gender = gender.ifBlank { "Male" },
+        dateOfBirth = dateOfBirth.trim(),
+        address = address.trim(),
       )
     recordsDao.upsertStudent(entity)
     return Result.success(Unit)
@@ -631,14 +672,6 @@ class EmsRepository(
 
   suspend fun logout() = prefs.setActiveUser(null)
 
-  private fun defaultIdForType(type: InstitutionType): String =
-    when (type) {
-      InstitutionType.SCHOOL -> "inst_school_01"
-      InstitutionType.ACADEMY -> "inst_academy_02"
-      InstitutionType.COLLEGE -> "inst_college_03"
-      InstitutionType.UNIVERSITY -> "inst_university_04"
-    }
-
   private fun InstitutionEntity.toDomain(): Institution {
     val modules =
       enabledModulesCsv
@@ -658,6 +691,8 @@ class EmsRepository(
       enabledModules = modules,
       createdAt = createdAt,
       updatedAt = updatedAt,
+      principalName = principalName,
+      logoPath = logoPath,
     )
   }
 

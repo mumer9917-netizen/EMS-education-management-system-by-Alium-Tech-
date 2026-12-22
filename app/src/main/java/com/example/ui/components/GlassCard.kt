@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -69,7 +70,11 @@ fun GlassCard(
   val borderBrush =
     if (glowColor != null) {
       Brush.verticalGradient(
-        listOf(glowColor.copy(alpha = 0.75f), glass.glassBorderTop.copy(alpha = 0.25f), glowColor.copy(alpha = 0.35f))
+        listOf(
+          glowColor.copy(alpha = if (glass.isDark) 0.78f else 0.82f),
+          glass.glassBorderTop.copy(alpha = if (glass.isDark) 0.30f else 0.65f),
+          glowColor.copy(alpha = if (glass.isDark) 0.40f else 0.55f),
+        )
       )
     } else {
       Brush.verticalGradient(listOf(glass.glassBorderTop, glass.glassBorderBottom))
@@ -82,7 +87,7 @@ fun GlassCard(
         scaleY = scale
       }
       .shadow(
-        elevation = if (glass.isDark) 10.dp else 6.dp,
+        elevation = if (glass.isDark) 10.dp else 4.dp,
         shape = shape,
         ambientColor = glowColor ?: glass.cyanGlow,
         spotColor = glowColor ?: glass.blueGlow,
@@ -184,7 +189,7 @@ fun GlassActionTile(
 ) {
   val glass = EmsThemeTokens.glass
   GlassCard(
-    modifier = modifier.fillMaxWidth(),
+    modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = minHeight),
     shape = RoundedCornerShape(18.dp),
     glowColor = accentColor.copy(alpha = 0.55f),
     contentPadding = PaddingValues(12.dp),

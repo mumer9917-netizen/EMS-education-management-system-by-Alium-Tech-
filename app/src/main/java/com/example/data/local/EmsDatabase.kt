@@ -87,7 +87,7 @@ import com.example.data.local.entity.UserEntity
       EventEntity::class,
       ComplaintEntity::class,
     ],
-  version = 2,
+  version = 4,
   exportSchema = false,
 )
 abstract class EmsDatabase : RoomDatabase() {
@@ -212,6 +212,39 @@ val MIGRATION_1_2 =
     }
   }
 
+val MIGRATION_2_3 =
+  object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+      db.execSQL("ALTER TABLE `students` ADD COLUMN `photoPath` TEXT NOT NULL DEFAULT ''")
+      db.execSQL("ALTER TABLE `students` ADD COLUMN `monthlyFee` INTEGER NOT NULL DEFAULT 5000")
+      db.execSQL("ALTER TABLE `students` ADD COLUMN `gender` TEXT NOT NULL DEFAULT 'Male'")
+      db.execSQL("ALTER TABLE `students` ADD COLUMN `dateOfBirth` TEXT NOT NULL DEFAULT ''")
+      db.execSQL("ALTER TABLE `students` ADD COLUMN `address` TEXT NOT NULL DEFAULT ''")
+
+      db.execSQL("ALTER TABLE `admissions` ADD COLUMN `photoPath` TEXT NOT NULL DEFAULT ''")
+      db.execSQL("ALTER TABLE `admissions` ADD COLUMN `gender` TEXT NOT NULL DEFAULT 'Male'")
+      db.execSQL("ALTER TABLE `admissions` ADD COLUMN `dateOfBirth` TEXT NOT NULL DEFAULT ''")
+      db.execSQL("ALTER TABLE `admissions` ADD COLUMN `address` TEXT NOT NULL DEFAULT ''")
+      db.execSQL("ALTER TABLE `admissions` ADD COLUMN `monthlyFee` INTEGER NOT NULL DEFAULT 5000")
+
+      db.execSQL("ALTER TABLE `fee_transactions` ADD COLUMN `billingMonth` TEXT NOT NULL DEFAULT 'Dec 2026'")
+      db.execSQL("ALTER TABLE `fee_transactions` ADD COLUMN `feeStatus` TEXT NOT NULL DEFAULT 'Paid'")
+
+      db.execSQL("DELETE FROM `institutions` WHERE `id` = 'inst_university_04' OR `type` = 'UNIVERSITY'")
+    }
+  }
+
+val MIGRATION_3_4 =
+  object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+      db.execSQL("ALTER TABLE `institutions` ADD COLUMN `principalName` TEXT NOT NULL DEFAULT ''")
+      db.execSQL("ALTER TABLE `institutions` ADD COLUMN `logoPath` TEXT NOT NULL DEFAULT ''")
+      db.execSQL(
+        "DELETE FROM `institutions` WHERE `id` IN ('inst_school_01', 'inst_academy_02', 'inst_college_03', 'inst_university_04')"
+      )
+    }
+  }
+
 object EmsDatabaseProvider {
   @Volatile private var instance: EmsDatabase? = null
 
@@ -224,7 +257,7 @@ object EmsDatabaseProvider {
               EmsDatabase::class.java,
               "ems_local.db",
             )
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .fallbackToDestructiveMigration(true)
             .build()
             .also { instance = it }

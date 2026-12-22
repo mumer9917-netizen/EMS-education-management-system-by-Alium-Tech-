@@ -6,10 +6,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Icon
@@ -26,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
@@ -49,12 +55,14 @@ import com.example.ui.screens.dashboard.MainAppShell
 import com.example.ui.screens.dashboard.ModuleDetailScreen
 import com.example.ui.screens.setup.InstitutionSetupScreen
 import com.example.ui.screens.setup.ProfileSetupScreen
-import com.example.ui.theme.EmsColors
 import com.example.ui.theme.EmsTheme
 import com.example.ui.theme.EmsThemeTokens
 import com.example.ui.viewmodel.EmsMainViewModel
 import com.example.ui.viewmodel.EmsModulesViewModel
 import kotlinx.coroutines.launch
+
+import com.example.domain.model.Institution
+import com.example.domain.model.InstitutionType
 
 @Composable
 fun EmsRootApp(
@@ -66,6 +74,8 @@ fun EmsRootApp(
   val authState by viewModel.authOpState.collectAsStateWithLifecycle()
   val navController = rememberNavController()
   var createNewInstitutionMode by remember { mutableStateOf(false) }
+  var preselectedInstitutionType by remember { mutableStateOf(InstitutionType.SCHOOL) }
+  var editingInstitution by remember { mutableStateOf<Institution?>(null) }
   var pinUnlocked by rememberSaveable { mutableStateOf(false) }
 
   EmsTheme(
@@ -86,6 +96,7 @@ fun EmsRootApp(
           SplashScreen(
             isInitialized = uiState.isInitialized,
             hasCompletedOnboarding = uiState.preferences.hasCompletedOnboarding,
+            hasInstitutions = uiState.institutions.isNotEmpty(),
             isAuthenticated = uiState.currentUser != null,
             onNavigateNext = { destination ->
               navController.navigate(destination) {
@@ -102,7 +113,10 @@ fun EmsRootApp(
             },
             onSkip = {
               viewModel.markOnboardingCompleted()
-              navController.navigate(EmsRoutes.LOGIN) {
+              val next =
+                if (uiState.institutions.isEmpty()) EmsRoutes.INSTITUTION_SELECTION
+                else EmsRoutes.LOGIN
+              navController.navigate(next) {
                 popUpTo(EmsRoutes.WELCOME) { inclusive = true }
               }
             },
@@ -122,16 +136,39 @@ fun EmsRootApp(
               }
             },
             onSelectInstitutionType = { type ->
-              viewModel.selectInstitutionType(type) {
-                if (uiState.currentUser != null) {
-                  navController.popBackStack()
-                } else {
-                  navController.navigate(EmsRoutes.LOGIN)
-                }
-              }
+              viewModel.selectInstitutionType(
+                type = type,
+                onExistingFound = {
+                  if (uiState.currentUser != null) {
+                    navController.popBackStack()
+                  } else {
+                    navController.navigate(EmsRoutes.LOGIN)
+                  }
+                },
+                onNeedsRegistration = {
+                  createNewInstitutionMode = true
+                  preselectedInstitutionType = type
+                  editingInstitution = null
+                  viewModel.clearAuthMessage()
+                  navController.navigate(EmsRoutes.INSTITUTION_SETUP)
+                },
+              )
             },
-            onOpenCustomSetup = {
+            onEditInstitution = { inst ->
+              createNewInstitutionMode = false
+              preselectedInstitutionType = inst.type
+              editingInstitution = inst
+              viewModel.selectInstitution(inst.id)
+              viewModel.clearAuthMessage()
+              navController.navigate(EmsRoutes.INSTITUTION_SETUP)
+            },
+            onDeleteInstitution = { inst ->
+              viewModel.deleteInstitution(inst.id)
+            },
+            onOpenCustomSetup = { type ->
               createNewInstitutionMode = true
+              preselectedInstitutionType = type
+              editingInstitution = null
               viewModel.clearAuthMessage()
               navController.navigate(EmsRoutes.INSTITUTION_SETUP)
             },
@@ -149,14 +186,6 @@ fun EmsRootApp(
             authState = authState,
             onLogin = { email, pass, remember ->
               viewModel.login(email, pass, remember) {
-                pinUnlocked = true
-                navController.navigate(EmsRoutes.MAIN_HOME) {
-                  popUpTo(EmsRoutes.LOGIN) { inclusive = true }
-                }
-              }
-            },
-            onQuickRoleLogin = { role ->
-              viewModel.quickDemoLogin(role) {
                 pinUnlocked = true
                 navController.navigate(EmsRoutes.MAIN_HOME) {
                   popUpTo(EmsRoutes.LOGIN) { inclusive = true }
@@ -191,7 +220,14 @@ fun EmsRootApp(
                 }
               }
             },
-            onNavigateToLogin = { navController.popBackStack() },
+            onOpenInstitutionSetup = {
+              createNewInstitutionMode = true
+              preselectedInstitutionType = InstitutionType.SCHOOL
+              editingInstitution = null
+              viewModel.clearAuthMessage()
+              navController.navigate(EmsRoutes.INSTITUTION_SETUP)
+            },
+            onNavigateToLogin = { navController.navigate(EmsRoutes.LOGIN) },
             onBackClick = { navController.popBackStack() },
           )
         }
@@ -225,14 +261,33 @@ fun EmsRootApp(
 
         composable(EmsRoutes.INSTITUTION_SETUP) {
           InstitutionSetupScreen(
-            existingInstitution = uiState.activeInstitution,
+            existingInstitution = editingInstitution ?: uiState.activeInstitution,
             createNewMode = createNewInstitutionMode,
+            preselectedType = preselectedInstitutionType,
             authState = authState,
-            onSaveInstitution = { id, name, type, motto, email, phone, address, session, modules ->
-              viewModel.saveInstitutionSetup(id, name, type, motto, email, phone, address, session, modules) {
+            onSaveInstitution = { id, name, type, motto, email, phone, address, session, modules, principal, logo ->
+              viewModel.saveInstitutionSetup(
+                institutionId = id,
+                name = name,
+                type = type,
+                motto = motto,
+                email = email,
+                phone = phone,
+                address = address,
+                sessionName = session,
+                enabledModules = modules,
+                principalName = principal,
+                logoPath = logo,
+              ) {
+                val wasCreating = createNewInstitutionMode
                 createNewInstitutionMode = false
+                editingInstitution = null
                 if (uiState.currentUser != null) {
                   navController.popBackStack()
+                } else if (wasCreating) {
+                  navController.navigate(EmsRoutes.REGISTER) {
+                    popUpTo(EmsRoutes.INSTITUTION_SELECTION) { inclusive = false }
+                  }
                 } else {
                   navController.navigate(EmsRoutes.LOGIN) {
                     popUpTo(EmsRoutes.INSTITUTION_SELECTION) { inclusive = false }
@@ -242,6 +297,7 @@ fun EmsRootApp(
             },
             onBackClick = {
               createNewInstitutionMode = false
+              editingInstitution = null
               navController.popBackStack()
             },
           )
@@ -279,6 +335,7 @@ fun EmsRootApp(
         composable(EmsRoutes.MAIN_HOME) {
           MainAppShell(
             uiState = uiState,
+            opsState = opsState,
             mainViewModel = viewModel,
             onSwitchRole = viewModel::switchRole,
             onOpenModule = { module ->
@@ -286,6 +343,7 @@ fun EmsRootApp(
             },
             onOpenInstitutionSetup = {
               createNewInstitutionMode = false
+              editingInstitution = uiState.activeInstitution
               viewModel.clearAuthMessage()
               navController.navigate(EmsRoutes.INSTITUTION_SETUP)
             },
@@ -341,7 +399,16 @@ private fun LocalPinLockOverlay(
   var error by remember { mutableStateOf<String?>(null) }
 
   LiquidGlassBackground(intenseWaves = true) {
-    Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+    Box(
+      modifier =
+        Modifier.fillMaxSize()
+          .statusBarsPadding()
+          .navigationBarsPadding()
+          .imePadding()
+          .verticalScroll(rememberScrollState())
+          .padding(24.dp),
+      contentAlignment = Alignment.Center,
+    ) {
       GlassCard(
         modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(),
         glowColor = glass.cyanGlow,
@@ -349,8 +416,8 @@ private fun LocalPinLockOverlay(
       ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
           Icon(Icons.Rounded.Lock, contentDescription = "Locked", tint = glass.goldAccent, modifier = Modifier.size(44.dp))
-          Text("EMS Keystore Lock", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary)
-          Text("Enter your 4-6 digit offline security PIN", style = MaterialTheme.typography.bodyMedium, color = glass.textSecondary)
+          Text("EMS Keystore Lock", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary, textAlign = TextAlign.Center)
+          Text("Enter your 4-6 digit offline security PIN", style = MaterialTheme.typography.bodyMedium, color = glass.textSecondary, textAlign = TextAlign.Center)
           GlassTextField(
             value = pin,
             onValueChange = { pin = it.filter(Char::isDigit).take(6) },
@@ -359,7 +426,7 @@ private fun LocalPinLockOverlay(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
           )
           if (error != null) {
-            Text(error!!, color = EmsColors.CoralRed, style = MaterialTheme.typography.bodySmall)
+            Text(error!!, color = glass.dangerGlow, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
           }
           GlassButton(
             text = "Unlock EMS",

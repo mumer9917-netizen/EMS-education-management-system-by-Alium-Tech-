@@ -162,6 +162,9 @@ class EmsModulesViewModel(
   fun markAttendance(item: AttendanceRecordEntity, onResult: (Result<Unit>) -> Unit) =
     viewModelScope.launch { onResult(opsRepo.markAttendance(item)) }
 
+  fun markBatchAttendance(items: List<AttendanceRecordEntity>, onResult: (Result<Int>) -> Unit) =
+    viewModelScope.launch { onResult(opsRepo.markBatchAttendance(items)) }
+
   fun deleteAttendance(id: String, instId: String) =
     viewModelScope.launch { opsRepo.deleteAttendance(id, instId) }
 
@@ -180,6 +183,8 @@ class EmsModulesViewModel(
     scholarshipNote: String,
     paymentMethod: String,
     dateLabel: String,
+    billingMonth: String = "Dec 2026",
+    feeStatus: String = "Paid",
     onResult: (Result<FeeTransactionEntity>) -> Unit,
   ) = viewModelScope.launch {
     onResult(
@@ -192,8 +197,19 @@ class EmsModulesViewModel(
         scholarshipNote,
         paymentMethod,
         dateLabel,
+        billingMonth,
+        feeStatus,
       )
     )
+  }
+
+  fun generateMonthlyVouchers(
+    institutionId: String,
+    billingMonth: String,
+    dateLabel: String,
+    onResult: (Result<Int>) -> Unit,
+  ) = viewModelScope.launch {
+    onResult(opsRepo.generateMonthlyVouchers(institutionId, billingMonth, dateLabel))
   }
 
   fun deleteFeeTransaction(id: String, instId: String) =

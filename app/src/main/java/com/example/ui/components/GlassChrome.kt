@@ -20,11 +20,14 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.R
 import com.example.ui.theme.EmsColors
 import com.example.ui.theme.EmsScriptTextStyle
@@ -96,7 +100,11 @@ fun GlassTopBar(
           Modifier.size(48.dp)
             .clip(CircleShape)
             .background(glass.glassSurface)
-            .border(1.dp, glass.glassBorderTop.copy(alpha = 0.45f), CircleShape),
+            .border(
+              1.dp,
+              if (glass.isDark) glass.glassBorderTop.copy(alpha = 0.45f) else glass.glassBorderTop,
+              CircleShape,
+            ),
         contentAlignment = Alignment.Center,
       ) {
         IconButton(onClick = onBackClick) {
@@ -165,7 +173,7 @@ fun GlassNavigationBar(
             ),
             RoundedCornerShape(GlassRadii.navBar),
           )
-          .padding(horizontal = 8.dp, vertical = 6.dp),
+          .padding(horizontal = 6.dp, vertical = 6.dp),
       horizontalArrangement = Arrangement.SpaceEvenly,
       verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -185,7 +193,7 @@ fun GlassNavigationBar(
                 indication = ripple(color = activeTint),
                 onClick = { onSelect(item) },
               )
-              .padding(vertical = 6.dp, horizontal = 4.dp),
+              .padding(vertical = 6.dp, horizontal = 2.dp),
           horizontalAlignment = Alignment.CenterHorizontally,
           verticalArrangement = Arrangement.Center,
         ) {
@@ -218,10 +226,12 @@ fun GlassNavigationBar(
             text = item.label,
             style =
               MaterialTheme.typography.labelSmall.copy(
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                fontSize = 10.5.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
               ),
             color = if (selected) activeTint else glass.textSecondary,
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
           )
         }
@@ -237,19 +247,33 @@ fun GlassDialog(
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val glass = EmsThemeTokens.glass
-  Dialog(onDismissRequest = onDismissRequest) {
-    GlassCard(
-      elevated = true,
-      glowColor = glass.cyanGlow,
-      contentPadding = PaddingValues(20.dp),
+  Dialog(
+    onDismissRequest = onDismissRequest,
+    properties = DialogProperties(usePlatformDefaultWidth = false),
+  ) {
+    Box(
+      modifier =
+        Modifier.fillMaxWidth()
+          .imePadding()
+          .padding(horizontal = 16.dp, vertical = 20.dp),
+      contentAlignment = Alignment.Center,
     ) {
-      Text(
-        text = title,
-        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-        color = glass.textPrimary,
-      )
-      Spacer(modifier = Modifier.height(12.dp))
-      content()
+      GlassCard(
+        modifier = Modifier.fillMaxWidth().widthIn(max = 540.dp),
+        elevated = true,
+        glowColor = glass.cyanGlow,
+        contentPadding = PaddingValues(20.dp),
+      ) {
+        Text(
+          text = title,
+          style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+          color = glass.textPrimary,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        content()
+      }
     }
   }
 }
@@ -270,16 +294,22 @@ fun GlassBottomSheet(
     contentColor = glass.textPrimary,
   ) {
     Column(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+      modifier =
+        Modifier.fillMaxWidth()
+          .navigationBarsPadding()
+          .imePadding()
+          .padding(horizontal = 20.dp, vertical = 12.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Text(
         text = title,
         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
         color = glass.textPrimary,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
       )
       content()
-      Spacer(modifier = Modifier.height(16.dp))
+      Spacer(modifier = Modifier.height(12.dp))
     }
   }
 }

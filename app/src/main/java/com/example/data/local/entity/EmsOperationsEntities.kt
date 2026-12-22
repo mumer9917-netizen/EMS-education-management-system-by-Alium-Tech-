@@ -23,6 +23,11 @@ data class AdmissionEntity(
   val appliedDate: String,
   val notes: String,
   val createdAt: Long,
+  val photoPath: String = "",
+  val gender: String = "Male",
+  val dateOfBirth: String = "",
+  val address: String = "",
+  val monthlyFee: Long = 5000L,
 )
 
 @Entity(
@@ -75,6 +80,8 @@ data class FeeTransactionEntity(
   val paymentMethod: String, // Cash, Bank Transfer, Cheque
   val dateLabel: String,
   val createdAt: Long,
+  val billingMonth: String = "Dec 2026",
+  val feeStatus: String = "Paid", // Paid, Partial, Pending
 )
 
 @Entity(

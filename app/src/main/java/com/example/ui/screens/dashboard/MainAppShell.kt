@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -21,6 +23,7 @@ import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.domain.model.AppLanguage
@@ -41,6 +45,8 @@ import com.example.ui.theme.EmsThemeTokens
 import com.example.ui.viewmodel.EmsMainViewModel
 import com.example.ui.viewmodel.EmsWorkspaceUiState
 
+import com.example.ui.viewmodel.EmsOperationsUiState
+
 private enum class MainTab(val id: String) {
   HOME("home"),
   MODULES("dashboard"),
@@ -52,6 +58,7 @@ private enum class MainTab(val id: String) {
 @Composable
 fun MainAppShell(
   uiState: EmsWorkspaceUiState,
+  opsState: EmsOperationsUiState = EmsOperationsUiState(),
   mainViewModel: EmsMainViewModel,
   onSwitchRole: (EmsRole) -> Unit,
   onOpenModule: (EmsModule) -> Unit,
@@ -87,7 +94,7 @@ fun MainAppShell(
       if (useRail) {
         Row(modifier = Modifier.fillMaxSize()) {
           NavigationRail(
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier.fillMaxHeight().statusBarsPadding().navigationBarsPadding(),
             containerColor = glass.navBarSurface,
           ) {
             navItems.forEach { item ->
@@ -95,7 +102,15 @@ fun MainAppShell(
                 selected = item.id == activeTab,
                 onClick = { activeTab = item.id },
                 icon = { Icon(item.icon, contentDescription = item.label) },
-                label = { Text(item.label) },
+                label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                colors =
+                  NavigationRailItemDefaults.colors(
+                    selectedIconColor = glass.cyanGlow,
+                    selectedTextColor = glass.cyanGlow,
+                    indicatorColor = glass.cyanGlow.copy(alpha = 0.16f),
+                    unselectedIconColor = glass.textSecondary,
+                    unselectedTextColor = glass.textSecondary,
+                  ),
               )
             }
           }
@@ -110,6 +125,7 @@ fun MainAppShell(
               MainTabContent(
                 activeTab = activeTab,
                 uiState = uiState,
+                opsState = opsState,
                 mainViewModel = mainViewModel,
                 onSwitchRole = onSwitchRole,
                 onOpenModule = onOpenModule,
@@ -137,6 +153,7 @@ fun MainAppShell(
             MainTabContent(
               activeTab = activeTab,
               uiState = uiState,
+              opsState = opsState,
               mainViewModel = mainViewModel,
               onSwitchRole = onSwitchRole,
               onOpenModule = onOpenModule,
@@ -165,6 +182,7 @@ fun MainAppShell(
 private fun MainTabContent(
   activeTab: String,
   uiState: EmsWorkspaceUiState,
+  opsState: EmsOperationsUiState,
   mainViewModel: EmsMainViewModel,
   onSwitchRole: (EmsRole) -> Unit,
   onOpenModule: (EmsModule) -> Unit,
@@ -181,6 +199,7 @@ private fun MainTabContent(
     MainTab.HOME.id ->
       RoleBasedDashboardContent(
         uiState = uiState,
+        opsState = opsState,
         onSwitchRole = onSwitchRole,
         onOpenModule = onOpenModule,
         onOpenInstitutionSetup = onOpenInstitutionSetup,

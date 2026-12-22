@@ -1,5 +1,6 @@
 package com.example.ui.screens.dashboard
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,9 +8,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,6 +22,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
@@ -56,11 +61,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.util.rememberLocalPhotoBitmap
 import com.example.R
 import com.example.domain.model.EmsModule
 import com.example.domain.model.EmsUser
@@ -82,6 +89,57 @@ data class DashboardKpi(
 )
 
 @Composable
+fun InstitutionLogoOrEmblem(
+  institution: Institution?,
+  modifier: Modifier = Modifier.size(54.dp),
+) {
+  val glass = EmsThemeTokens.glass
+  if (institution == null) {
+    EmsBrandEmblem(modifier = modifier)
+    return
+  }
+
+  val logoBitmap = rememberLocalPhotoBitmap(institution.logoPath)
+  val initials =
+    remember(institution.name) {
+      institution.name
+        .split(" ")
+        .filter { it.isNotBlank() }
+        .take(2)
+        .joinToString("") { it.first().uppercaseChar().toString() }
+        .ifBlank { "IN" }
+    }
+
+  Box(
+    modifier =
+      modifier
+        .clip(RoundedCornerShape(16.dp))
+        .background(
+          Brush.linearGradient(
+            listOf(glass.cyanGlow.copy(alpha = 0.22f), glass.goldAccent.copy(alpha = 0.16f))
+          )
+        )
+        .border(1.4.dp, glass.goldAccent.copy(alpha = 0.72f), RoundedCornerShape(16.dp)),
+    contentAlignment = Alignment.Center,
+  ) {
+    if (logoBitmap != null) {
+      Image(
+        bitmap = logoBitmap,
+        contentDescription = "${institution.name} logo",
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxSize(),
+      )
+    } else {
+      Text(
+        text = initials,
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+        color = glass.goldAccent,
+      )
+    }
+  }
+}
+
+@Composable
 fun EmsDashboardHeader(
   institution: Institution?,
   unreadCount: Int,
@@ -96,26 +154,34 @@ fun EmsDashboardHeader(
         .padding(horizontal = 16.dp, vertical = 10.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    EmsBrandEmblem(modifier = Modifier.size(54.dp))
+    InstitutionLogoOrEmblem(institution = institution, modifier = Modifier.size(54.dp))
     Spacer(modifier = Modifier.width(12.dp))
     Column(modifier = Modifier.weight(1f)) {
       Text(
-        text = "EMS",
-        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
+        text = institution?.name?.ifBlank { "Register Institution" } ?: "EMS",
+        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
         color = glass.textPrimary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
       )
       Text(
-        text = institution?.name ?: stringResource(R.string.ems_full_title),
+        text =
+          institution?.let { "${it.type.displayName} • ${it.activeSessionName}" }
+            ?: stringResource(R.string.ems_full_title),
         style = MaterialTheme.typography.bodyMedium,
         color = glass.textSecondary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
       Text(
-        text = stringResource(R.string.ems_motto),
-        style = EmsScriptTextStyle.copy(fontSize = 15.sp),
+        text =
+          institution?.principalName?.takeIf { it.isNotBlank() }?.let { "Principal: $it" }
+            ?: institution?.motto?.takeIf { it.isNotBlank() }
+            ?: stringResource(R.string.ems_motto),
+        style = EmsScriptTextStyle.copy(fontSize = 14.sp),
         color = glass.goldAccent,
         maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
       )
     }
 
@@ -124,7 +190,11 @@ fun EmsDashboardHeader(
         Modifier.size(48.dp)
           .clip(RoundedCornerShape(14.dp))
           .background(glass.glassSurface)
-          .border(1.dp, glass.glassBorderTop.copy(alpha = 0.45f), RoundedCornerShape(14.dp)),
+          .border(
+            1.dp,
+            if (glass.isDark) glass.glassBorderTop.copy(alpha = 0.45f) else glass.glassBorderTop,
+            RoundedCornerShape(14.dp),
+          ),
       contentAlignment = Alignment.Center,
     ) {
       IconButton(onClick = onNotificationsClick) {
@@ -161,7 +231,11 @@ fun EmsDashboardHeader(
         Modifier.size(48.dp)
           .clip(RoundedCornerShape(14.dp))
           .background(glass.glassSurface)
-          .border(1.dp, glass.glassBorderTop.copy(alpha = 0.45f), RoundedCornerShape(14.dp)),
+          .border(
+            1.dp,
+            if (glass.isDark) glass.glassBorderTop.copy(alpha = 0.45f) else glass.glassBorderTop,
+            RoundedCornerShape(14.dp),
+          ),
       contentAlignment = Alignment.Center,
     ) {
       IconButton(onClick = onSettingsClick) {
@@ -204,14 +278,17 @@ fun EmsHeroWelcomeCard(
           color = glass.textSecondary,
         )
         Text(
-          text = user?.fullName ?: "Muhammad Umer",
+          text =
+            user?.fullName
+              ?: institution?.principalName?.ifBlank { "Administrator" }
+              ?: "Administrator",
           style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
           color = glass.textPrimary,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
         Text(
-          text = "${user?.role?.title ?: "Admin"} • ${institution?.type?.displayName ?: "School"}",
+          text = "${user?.role?.title ?: "Admin"} • ${institution?.type?.displayName ?: "Institution"}",
           style = MaterialTheme.typography.bodyMedium,
           color = glass.cyanGlow,
           maxLines = 1,
@@ -220,14 +297,15 @@ fun EmsHeroWelcomeCard(
         Spacer(modifier = Modifier.height(6.dp))
         Row(
           modifier =
-            Modifier.clip(RoundedCornerShape(20.dp))
+            Modifier.minimumInteractiveComponentSize()
+              .clip(RoundedCornerShape(20.dp))
               .background(
                 Brush.horizontalGradient(
-                  listOf(glass.goldAccent.copy(alpha = 0.90f), EmsColors.WarmGold)
+                  listOf(glass.goldAccent.copy(alpha = if (glass.isDark) 0.90f else 0.96f), EmsColors.WarmGold)
                 )
               )
               .clickable(onClick = onInstitutionBadgeClick)
-              .padding(horizontal = 10.dp, vertical = 6.dp),
+              .padding(horizontal = 10.dp, vertical = 7.dp),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -238,7 +316,9 @@ fun EmsHeroWelcomeCard(
             modifier = Modifier.size(16.dp),
           )
           Text(
-            text = institution?.motto ?: "Happy Institute, Happy Learning",
+            text =
+              institution?.motto?.ifBlank { "Configure Campus Profile" }
+                ?: "Register Your Institution",
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
             color = Color(0xFF1A1200),
             maxLines = 1,
@@ -260,7 +340,7 @@ fun EmsFourStatStrip(
   onStatClick: (DashboardKpi) -> Unit,
 ) {
   Row(
-    modifier = Modifier.fillMaxWidth(),
+    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
     horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     kpis.take(4).forEach { kpi ->
@@ -269,7 +349,7 @@ fun EmsFourStatStrip(
         label = kpi.label,
         icon = kpi.icon,
         accentColor = kpi.accentColor,
-        modifier = Modifier.weight(1f),
+        modifier = Modifier.weight(1f).fillMaxHeight(),
         onClick = { onStatClick(kpi) },
       )
     }
@@ -285,67 +365,73 @@ fun EmsModuleActionGrid(
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     modules.chunked(3).forEach { rowModules ->
       Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
         rowModules.forEach { module ->
-          val accent = accentForModule(module)
+          val accent = accentForModule(module, glass.isDark)
           GlassCard(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
             shape = RoundedCornerShape(18.dp),
             glowColor = accent.copy(alpha = 0.50f),
-            contentPadding = PaddingValues(12.dp),
+            contentPadding = PaddingValues(11.dp),
             onClick = { onModuleClick(module) },
           ) {
             Column(
-              modifier = Modifier.fillMaxWidth(),
-              verticalArrangement = Arrangement.spacedBy(10.dp),
+              modifier = Modifier.fillMaxSize(),
+              verticalArrangement = Arrangement.SpaceBetween,
             ) {
-              Box(
-                modifier =
-                  Modifier.size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(accent.copy(alpha = 0.20f))
-                    .border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center,
-              ) {
-                Icon(
-                  imageVector = iconForModule(module),
-                  contentDescription = module.title,
-                  tint = accent,
-                  modifier = Modifier.size(22.dp),
-                )
-              }
-
               Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom,
+                verticalAlignment = Alignment.CenterVertically,
               ) {
-                Text(
-                  text = module.title,
-                  style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                  color = glass.textPrimary,
-                  maxLines = 2,
-                  overflow = TextOverflow.Ellipsis,
-                  modifier = Modifier.weight(1f).padding(end = 4.dp),
-                )
                 Box(
                   modifier =
-                    Modifier.size(24.dp)
+                    Modifier.size(38.dp)
+                      .clip(RoundedCornerShape(11.dp))
+                      .background(accent.copy(alpha = if (glass.isDark) 0.20f else 0.14f))
+                      .border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(11.dp)),
+                  contentAlignment = Alignment.Center,
+                ) {
+                  Icon(
+                    imageVector = iconForModule(module),
+                    contentDescription = module.title,
+                    tint = accent,
+                    modifier = Modifier.size(20.dp),
+                  )
+                }
+
+                Box(
+                  modifier =
+                    Modifier.size(22.dp)
                       .clip(CircleShape)
                       .background(glass.glassSurfaceElevated)
-                      .border(1.dp, glass.glassBorderTop.copy(alpha = 0.35f), CircleShape),
+                      .border(
+                        1.dp,
+                        if (glass.isDark) glass.glassBorderTop.copy(alpha = 0.35f) else glass.glassBorderTop,
+                        CircleShape,
+                      ),
                   contentAlignment = Alignment.Center,
                 ) {
                   Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                     contentDescription = null,
                     tint = glass.textPrimary,
-                    modifier = Modifier.size(14.dp),
+                    modifier = Modifier.size(13.dp),
                   )
                 }
               }
+
+              Spacer(modifier = Modifier.height(10.dp))
+
+              Text(
+                text = module.title,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = glass.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+              )
             }
           }
         }
@@ -395,9 +481,14 @@ fun EmsLatestUpdatesCard(
 
         Row(
           modifier =
-            Modifier.clip(RoundedCornerShape(16.dp))
+            Modifier.minimumInteractiveComponentSize()
+              .clip(RoundedCornerShape(16.dp))
               .background(glass.glassSurfaceElevated)
-              .border(1.dp, glass.glassBorderTop.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+              .border(
+                1.dp,
+                if (glass.isDark) glass.glassBorderTop.copy(alpha = 0.4f) else glass.glassBorderTop,
+                RoundedCornerShape(16.dp),
+              )
               .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(color = glass.cyanGlow),
@@ -487,27 +578,51 @@ fun iconForModule(module: EmsModule): ImageVector =
     EmsModule.ACADEMIC_RESOURCES -> Icons.Rounded.MenuBook
   }
 
-fun accentForModule(module: EmsModule): Color =
-  when (module) {
-    EmsModule.STUDENTS -> EmsColors.CyanGlow
-    EmsModule.TEACHERS -> EmsColors.EmeraldGlow
-    EmsModule.ADMISSIONS -> EmsColors.TealMint
-    EmsModule.ATTENDANCE -> EmsColors.ElectricBlue
-    EmsModule.FEES_ACCOUNTS -> EmsColors.GoldAccent
-    EmsModule.EXAMS_RESULTS -> EmsColors.SoftPurple
-    EmsModule.ACADEMICS -> EmsColors.VioletGlow
-    EmsModule.TIMETABLE -> EmsColors.TealMint
-    EmsModule.LIBRARY -> EmsColors.CyanGlow
-    EmsModule.TRANSPORT -> EmsColors.GoldAccent
-    EmsModule.HOSTEL -> EmsColors.VioletGlow
-    EmsModule.HR_PAYROLL -> EmsColors.EmeraldGlow
-    EmsModule.COMMUNICATION -> EmsColors.CyanGlow
-    EmsModule.REPORTS_ANALYTICS -> EmsColors.ElectricBlue
-    EmsModule.CERTIFICATES -> EmsColors.GoldAccent
-    EmsModule.EVENTS -> EmsColors.EmeraldGlow
-    EmsModule.COMPLAINTS -> EmsColors.CoralRed
-    EmsModule.NOTIFICATIONS -> EmsColors.CoralRed
-    EmsModule.ACADEMIC_RESOURCES -> EmsColors.GoldAccent
+fun accentForModule(module: EmsModule, isDark: Boolean = true): Color =
+  if (isDark) {
+    when (module) {
+      EmsModule.STUDENTS -> EmsColors.CyanGlow
+      EmsModule.TEACHERS -> EmsColors.EmeraldGlow
+      EmsModule.ADMISSIONS -> EmsColors.TealMint
+      EmsModule.ATTENDANCE -> EmsColors.ElectricBlue
+      EmsModule.FEES_ACCOUNTS -> EmsColors.GoldAccent
+      EmsModule.EXAMS_RESULTS -> EmsColors.SoftPurple
+      EmsModule.ACADEMICS -> EmsColors.VioletGlow
+      EmsModule.TIMETABLE -> EmsColors.TealMint
+      EmsModule.LIBRARY -> EmsColors.CyanGlow
+      EmsModule.TRANSPORT -> EmsColors.GoldAccent
+      EmsModule.HOSTEL -> EmsColors.VioletGlow
+      EmsModule.HR_PAYROLL -> EmsColors.EmeraldGlow
+      EmsModule.COMMUNICATION -> EmsColors.CyanGlow
+      EmsModule.REPORTS_ANALYTICS -> EmsColors.ElectricBlue
+      EmsModule.CERTIFICATES -> EmsColors.GoldAccent
+      EmsModule.EVENTS -> EmsColors.EmeraldGlow
+      EmsModule.COMPLAINTS -> EmsColors.CoralRed
+      EmsModule.NOTIFICATIONS -> EmsColors.CoralRed
+      EmsModule.ACADEMIC_RESOURCES -> EmsColors.GoldAccent
+    }
+  } else {
+    when (module) {
+      EmsModule.STUDENTS -> Color(0xFF00738A)
+      EmsModule.TEACHERS -> Color(0xFF007B3C)
+      EmsModule.ADMISSIONS -> Color(0xFF00796B)
+      EmsModule.ATTENDANCE -> Color(0xFF1558B8)
+      EmsModule.FEES_ACCOUNTS -> Color(0xFF9A610C)
+      EmsModule.EXAMS_RESULTS -> Color(0xFF6A1B9A)
+      EmsModule.ACADEMICS -> Color(0xFF7B1FA2)
+      EmsModule.TIMETABLE -> Color(0xFF00796B)
+      EmsModule.LIBRARY -> Color(0xFF00738A)
+      EmsModule.TRANSPORT -> Color(0xFF9A610C)
+      EmsModule.HOSTEL -> Color(0xFF7B1FA2)
+      EmsModule.HR_PAYROLL -> Color(0xFF007B3C)
+      EmsModule.COMMUNICATION -> Color(0xFF00738A)
+      EmsModule.REPORTS_ANALYTICS -> Color(0xFF1558B8)
+      EmsModule.CERTIFICATES -> Color(0xFF9A610C)
+      EmsModule.EVENTS -> Color(0xFF007B3C)
+      EmsModule.COMPLAINTS -> Color(0xFFC62828)
+      EmsModule.NOTIFICATIONS -> Color(0xFFC62828)
+      EmsModule.ACADEMIC_RESOURCES -> Color(0xFF9A610C)
+    }
   }
 
 fun kpiIconTrophy(): ImageVector = Icons.Rounded.EmojiEvents

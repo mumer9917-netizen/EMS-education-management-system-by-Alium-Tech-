@@ -61,7 +61,7 @@ data class EmsWorkspaceUiState(
   val courses: List<CourseRecord> = emptyList(),
   val notices: List<NoticeItem> = emptyList(),
   val exams: List<ExamSummary> = emptyList(),
-  val metrics: DashboardMetrics = DashboardMetrics(0, 0, 0, 96, 0L, 0L, 98, 0),
+  val metrics: DashboardMetrics = DashboardMetrics(0, 0, 0, 0, 0L, 0L, 0, 0),
   val recoveryEmail: String = "",
 )
 

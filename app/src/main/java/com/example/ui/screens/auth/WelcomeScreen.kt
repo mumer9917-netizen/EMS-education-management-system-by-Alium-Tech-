@@ -96,7 +96,7 @@ fun WelcomeScreen(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
               WelcomeHighlightRow("Manage Students, Teachers & Academic Sessions")
               WelcomeHighlightRow("Track Attendance, Fees, Exams & Timetables")
-              WelcomeHighlightRow("Multi-Institution Isolation for Schools to Universities")
+              WelcomeHighlightRow("Multi-Institution Isolation for Schools, Academies & Colleges")
             }
           }
         }

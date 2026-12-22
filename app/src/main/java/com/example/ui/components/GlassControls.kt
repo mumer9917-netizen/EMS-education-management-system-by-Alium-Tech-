@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -66,9 +67,9 @@ fun GlassButton(
   trailingIcon: ImageVector? = null,
   enabled: Boolean = true,
   isLoading: Boolean = false,
-  gradientColors: List<Color> =
-    listOf(EmsColors.ElectricBlue, EmsColors.CyanGlow, EmsColors.EmeraldGlow),
+  gradientColors: List<Color>? = null,
 ) {
+  val glass = EmsThemeTokens.glass
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val scale by
@@ -79,17 +80,18 @@ fun GlassButton(
     )
 
   val shape = RoundedCornerShape(GlassRadii.pill)
+  val activeGradient = gradientColors ?: glass.primaryButtonGradient
   val brush =
     if (enabled) {
-      Brush.horizontalGradient(gradientColors)
+      Brush.horizontalGradient(activeGradient)
     } else {
-      Brush.horizontalGradient(listOf(Color.Gray.copy(alpha = 0.45f), Color.Gray.copy(alpha = 0.35f)))
+      Brush.horizontalGradient(listOf(Color.Gray.copy(alpha = 0.55f), Color.Gray.copy(alpha = 0.45f)))
     }
 
   Box(
     modifier =
       modifier
-        .defaultMinSize(minHeight = 52.dp)
+        .defaultMinSize(minHeight = 48.dp)
         .graphicsLayer {
           scaleX = scale
           scaleY = scale
@@ -103,7 +105,7 @@ fun GlassButton(
           indication = ripple(color = Color.White),
           onClick = onClick,
         )
-        .padding(horizontal = 20.dp, vertical = 14.dp),
+        .padding(horizontal = 12.dp, vertical = 10.dp),
     contentAlignment = Alignment.Center,
   ) {
     if (isLoading) {
@@ -122,24 +124,25 @@ fun GlassButton(
             imageVector = leadingIcon,
             contentDescription = null,
             tint = Color.White,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(18.dp),
           )
-          Spacer(modifier = Modifier.width(8.dp))
+          Spacer(modifier = Modifier.width(6.dp))
         }
         Text(
           text = text,
-          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+          style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
           color = Color.White,
           maxLines = 1,
+          softWrap = false,
           overflow = TextOverflow.Ellipsis,
         )
         if (trailingIcon != null) {
-          Spacer(modifier = Modifier.width(8.dp))
+          Spacer(modifier = Modifier.width(6.dp))
           Icon(
             imageVector = trailingIcon,
             contentDescription = null,
             tint = Color.White,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(18.dp),
           )
         }
       }
@@ -157,7 +160,7 @@ fun GlassOutlinedButton(
   enabled: Boolean = true,
 ) {
   val glass = EmsThemeTokens.glass
-  val borderColor = accentColor ?: glass.glassBorderTop
+  val borderColor = accentColor ?: glass.glassBorderBottom
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val scale by
@@ -171,7 +174,7 @@ fun GlassOutlinedButton(
   Box(
     modifier =
       modifier
-        .defaultMinSize(minHeight = 50.dp)
+        .defaultMinSize(minHeight = 48.dp)
         .graphicsLayer {
           scaleX = scale
           scaleY = scale
@@ -185,7 +188,7 @@ fun GlassOutlinedButton(
           indication = ripple(color = accentColor ?: glass.cyanGlow),
           onClick = onClick,
         )
-        .padding(horizontal = 18.dp, vertical = 12.dp),
+        .padding(horizontal = 12.dp, vertical = 10.dp),
     contentAlignment = Alignment.Center,
   ) {
     Row(
@@ -197,15 +200,16 @@ fun GlassOutlinedButton(
           imageVector = leadingIcon,
           contentDescription = null,
           tint = accentColor ?: glass.cyanGlow,
-          modifier = Modifier.size(20.dp),
+          modifier = Modifier.size(18.dp),
         )
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(6.dp))
       }
       Text(
         text = text,
-        style = MaterialTheme.typography.labelLarge,
+        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
         color = glass.textPrimary,
         maxLines = 1,
+        softWrap = false,
         overflow = TextOverflow.Ellipsis,
       )
     }
@@ -279,7 +283,9 @@ fun GlassTextField(
         unfocusedContainerColor = glass.glassSurface,
         errorContainerColor = glass.glassSurface,
         focusedBorderColor = glass.cyanGlow,
-        unfocusedBorderColor = glass.glassBorderTop.copy(alpha = 0.45f),
+        unfocusedBorderColor =
+          if (glass.isDark) glass.glassBorderTop.copy(alpha = 0.45f)
+          else glass.glassBorderTop,
         errorBorderColor = glass.dangerGlow,
         focusedTextColor = glass.textPrimary,
         unfocusedTextColor = glass.textPrimary,
@@ -301,8 +307,15 @@ fun GlassSearchBar(
   OutlinedTextField(
     value = query,
     onValueChange = onQueryChange,
-    modifier = modifier.fillMaxWidth().height(54.dp),
-    placeholder = { Text(placeholder, color = glass.textSecondary) },
+    modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp),
+    placeholder = {
+      Text(
+        text = placeholder,
+        color = glass.textSecondary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+    },
     leadingIcon = {
       Icon(
         imageVector = Icons.Rounded.Search,
@@ -331,7 +344,9 @@ fun GlassSearchBar(
         focusedContainerColor = glass.glassSurfaceElevated,
         unfocusedContainerColor = glass.glassSurface,
         focusedBorderColor = glass.cyanGlow,
-        unfocusedBorderColor = glass.glassBorderTop.copy(alpha = 0.4f),
+        unfocusedBorderColor =
+          if (glass.isDark) glass.glassBorderTop.copy(alpha = 0.4f)
+          else glass.glassBorderTop,
         focusedTextColor = glass.textPrimary,
         unfocusedTextColor = glass.textPrimary,
         cursorColor = glass.cyanGlow,
@@ -361,7 +376,8 @@ fun <T> GlassTabBar(
       val shape = RoundedCornerShape(16.dp)
       Box(
         modifier =
-          Modifier.defaultMinSize(minHeight = 48.dp)
+          Modifier.minimumInteractiveComponentSize()
+            .defaultMinSize(minHeight = 44.dp)
             .clip(shape)
             .background(
               if (selected) {
@@ -384,7 +400,7 @@ fun <T> GlassTabBar(
               indication = ripple(color = highlight),
               onClick = { onSelect(item) },
             )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
       ) {
         Text(
@@ -395,6 +411,7 @@ fun <T> GlassTabBar(
             ),
           color = if (selected) glass.textPrimary else glass.textSecondary,
           maxLines = 1,
+          softWrap = false,
         )
       }
     }

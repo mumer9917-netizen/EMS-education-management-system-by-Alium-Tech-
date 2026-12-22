@@ -44,6 +44,7 @@ import kotlinx.coroutines.delay
 fun SplashScreen(
   isInitialized: Boolean,
   hasCompletedOnboarding: Boolean,
+  hasInstitutions: Boolean,
   isAuthenticated: Boolean,
   onNavigateNext: (String) -> Unit,
 ) {
@@ -62,7 +63,8 @@ fun SplashScreen(
       val destination =
         when {
           isAuthenticated -> com.example.ui.navigation.EmsRoutes.MAIN_HOME
-          hasCompletedOnboarding -> com.example.ui.navigation.EmsRoutes.LOGIN
+          hasInstitutions && hasCompletedOnboarding -> com.example.ui.navigation.EmsRoutes.LOGIN
+          hasCompletedOnboarding -> com.example.ui.navigation.EmsRoutes.INSTITUTION_SELECTION
           else -> com.example.ui.navigation.EmsRoutes.WELCOME
         }
       onNavigateNext(destination)

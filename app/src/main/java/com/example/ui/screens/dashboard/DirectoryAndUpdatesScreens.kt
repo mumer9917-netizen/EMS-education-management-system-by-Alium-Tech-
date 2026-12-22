@@ -137,13 +137,21 @@ fun DirectoryWorkspaceScreen(uiState: EmsWorkspaceUiState) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                   ) {
-                    InitialsAvatar(s.fullName, EmsColors.CyanGlow)
+                    InitialsAvatar(s.fullName, glass.cyanGlow)
                     Column(modifier = Modifier.weight(1f)) {
-                      Text(s.fullName, style = MaterialTheme.typography.titleMedium, color = glass.textPrimary)
+                      Text(
+                        s.fullName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = glass.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                      )
                       Text(
                         text = "${s.rollNumber} • ${s.className}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = glass.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                       )
                     }
                     Column(horizontalAlignment = Alignment.End) {
@@ -185,18 +193,28 @@ fun DirectoryWorkspaceScreen(uiState: EmsWorkspaceUiState) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                   ) {
-                    InitialsAvatar(t.fullName, EmsColors.EmeraldGlow)
+                    InitialsAvatar(t.fullName, glass.emeraldGlow)
                     Column(modifier = Modifier.weight(1f)) {
-                      Text(t.fullName, style = MaterialTheme.typography.titleMedium, color = glass.textPrimary)
+                      Text(
+                        t.fullName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = glass.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                      )
                       Text(
                         text = "${t.employeeCode} • ${t.department}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = glass.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                       )
                       Text(
                         text = t.qualification,
                         style = MaterialTheme.typography.labelSmall,
                         color = glass.cyanGlow,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                       )
                     }
                   }
@@ -210,26 +228,30 @@ fun DirectoryWorkspaceScreen(uiState: EmsWorkspaceUiState) {
               uiState.classes.filter {
                 query.isBlank() || it.name.contains(query, ignoreCase = true)
               }
-            items(filtered, key = { it.id }) { c ->
-              GlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                glowColor = glass.violetGlow.copy(alpha = 0.4f),
-                contentPadding = PaddingValues(14.dp),
-              ) {
-                Row(
+            if (filtered.isEmpty()) {
+              item { EmptyDirectoryCard("No classes added yet.") }
+            } else {
+              items(filtered, key = { it.id }) { c ->
+                GlassCard(
                   modifier = Modifier.fillMaxWidth(),
-                  horizontalArrangement = Arrangement.SpaceBetween,
-                  verticalAlignment = Alignment.CenterVertically,
+                  glowColor = glass.violetGlow.copy(alpha = 0.4f),
+                  contentPadding = PaddingValues(14.dp),
                 ) {
-                  Column {
-                    Text(c.name, style = MaterialTheme.typography.titleMedium, color = glass.textPrimary)
-                    Text(c.sectionName, style = MaterialTheme.typography.bodyMedium, color = glass.textSecondary)
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                  ) {
+                    Column {
+                      Text(c.name, style = MaterialTheme.typography.titleMedium, color = glass.textPrimary)
+                      Text(c.sectionName, style = MaterialTheme.typography.bodyMedium, color = glass.textSecondary)
+                    }
+                    Text(
+                      text = "Cap: ${c.capacity}",
+                      style = MaterialTheme.typography.labelMedium,
+                      color = glass.goldAccent,
+                    )
                   }
-                  Text(
-                    text = "Cap: ${c.capacity}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = glass.goldAccent,
-                  )
                 }
               }
             }
@@ -242,30 +264,34 @@ fun DirectoryWorkspaceScreen(uiState: EmsWorkspaceUiState) {
                   it.title.contains(query, ignoreCase = true) ||
                   it.code.contains(query, ignoreCase = true)
               }
-            items(filtered, key = { it.id }) { crs ->
-              GlassCard(
-                modifier = Modifier.fillMaxWidth(),
-                glowColor = glass.goldAccent.copy(alpha = 0.4f),
-                contentPadding = PaddingValues(14.dp),
-              ) {
-                Row(
+            if (filtered.isEmpty()) {
+              item { EmptyDirectoryCard("No courses added yet.") }
+            } else {
+              items(filtered, key = { it.id }) { crs ->
+                GlassCard(
                   modifier = Modifier.fillMaxWidth(),
-                  horizontalArrangement = Arrangement.SpaceBetween,
-                  verticalAlignment = Alignment.CenterVertically,
+                  glowColor = glass.goldAccent.copy(alpha = 0.4f),
+                  contentPadding = PaddingValues(14.dp),
                 ) {
-                  Column(modifier = Modifier.weight(1f)) {
-                    Text(crs.title, style = MaterialTheme.typography.titleMedium, color = glass.textPrimary)
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                  ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                      Text(crs.title, style = MaterialTheme.typography.titleMedium, color = glass.textPrimary)
+                      Text(
+                        text = "${crs.code} • ${crs.department}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = glass.textSecondary,
+                      )
+                    }
                     Text(
-                      text = "${crs.code} • ${crs.department}",
-                      style = MaterialTheme.typography.bodyMedium,
-                      color = glass.textSecondary,
+                      text = "${crs.credits} Cr",
+                      style = MaterialTheme.typography.labelMedium,
+                      color = glass.cyanGlow,
                     )
                   }
-                  Text(
-                    text = "${crs.credits} Cr",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = glass.cyanGlow,
-                  )
                 }
               }
             }
@@ -295,41 +321,45 @@ fun UpdatesWorkspaceScreen(
           color = glass.textPrimary,
         )
       }
-      items(uiState.notices, key = { it.id }) { notice ->
-        val accent = Color(notice.accentHex)
-        GlassCard(
-          modifier = Modifier.fillMaxWidth(),
-          glowColor = accent.copy(alpha = if (notice.isRead) 0.25f else 0.65f),
-          contentPadding = PaddingValues(14.dp),
-          onClick = { onMarkNoticeRead(notice.id) },
-        ) {
-          Row(
+      if (uiState.notices.isEmpty()) {
+        item { EmptyDirectoryCard("No announcements or updates posted yet.") }
+      } else {
+        items(uiState.notices, key = { it.id }) { notice ->
+          val accent = Color(notice.accentHex)
+          GlassCard(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            glowColor = accent.copy(alpha = if (notice.isRead) 0.25f else 0.65f),
+            contentPadding = PaddingValues(14.dp),
+            onClick = { onMarkNoticeRead(notice.id) },
           ) {
-            Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(accent))
-            Column(modifier = Modifier.weight(1f)) {
-              Text(
-                text = notice.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = glass.textPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-              )
-              Text(
-                text = "${notice.category} • ${notice.dateLabel}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = glass.textSecondary,
-              )
-            }
-            if (notice.isRead) {
-              Icon(
-                imageVector = Icons.Rounded.CheckCircle,
-                contentDescription = "Read",
-                tint = glass.emeraldGlow,
-                modifier = Modifier.size(20.dp),
-              )
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+              Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(accent))
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = notice.title,
+                  style = MaterialTheme.typography.titleMedium,
+                  color = glass.textPrimary,
+                  maxLines = 2,
+                  overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                  text = "${notice.category} • ${notice.dateLabel}",
+                  style = MaterialTheme.typography.bodyMedium,
+                  color = glass.textSecondary,
+                )
+              }
+              if (notice.isRead) {
+                Icon(
+                  imageVector = Icons.Rounded.CheckCircle,
+                  contentDescription = "Read",
+                  tint = glass.emeraldGlow,
+                  modifier = Modifier.size(20.dp),
+                )
+              }
             }
           }
         }
@@ -426,15 +456,19 @@ fun SettingsMoreScreen(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-          InitialsAvatar(user?.fullName ?: "MU", glass.goldAccent)
+          val displayName =
+            user?.fullName
+              ?: uiState.activeInstitution?.principalName?.ifBlank { "Administrator" }
+              ?: "Administrator"
+          InitialsAvatar(displayName, glass.goldAccent)
           Column(modifier = Modifier.weight(1f)) {
             Text(
-              text = user?.fullName ?: "Muhammad Umer",
+              text = displayName,
               style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
               color = glass.textPrimary,
             )
             Text(
-              text = "${user?.role?.title ?: "Admin"} • ${user?.email ?: ""}",
+              text = "${user?.role?.title ?: "Admin"} • ${user?.email ?: uiState.activeInstitution?.name ?: ""}",
               style = MaterialTheme.typography.bodyMedium,
               color = glass.textSecondary,
             )
@@ -507,7 +541,7 @@ fun SettingsMoreScreen(
       )
 
       GlassOutlinedButton(
-        text = "Privacy & Keystore PIN Lock (${if (uiState.preferences.isPinLockEnabled) "Enabled" else "Off"})",
+        text = "PIN Lock & Security (${if (uiState.preferences.isPinLockEnabled) "On" else "Off"})",
         onClick = { showPrivacyDialog = true },
         leadingIcon = Icons.Rounded.Lock,
         accentColor = glass.emeraldGlow,
@@ -515,7 +549,7 @@ fun SettingsMoreScreen(
       )
 
       GlassOutlinedButton(
-        text = "View Role & Permissions Matrix (${user?.role?.permissions?.size ?: 0})",
+        text = "Role Permissions (${user?.role?.permissions?.size ?: 0})",
         onClick = { showPermissionsDialog = true },
         leadingIcon = Icons.Rounded.Security,
         accentColor = glass.cyanGlow,
@@ -641,7 +675,7 @@ fun SettingsMoreScreen(
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
         )
         GlassOutlinedButton(
-          text = if (newPin.isBlank()) "Disable PIN Lock" else "Enable Encrypted PIN Lock",
+          text = if (newPin.isBlank()) "Disable PIN Lock" else "Save PIN Lock",
           onClick = {
             mainViewModel.setLocalPinLock(newPin.ifBlank { null }) { res ->
               res.onSuccess { dialogMsg = if (newPin.isBlank()) "PIN lock disabled." else "PIN encrypted in Android Keystore." }
@@ -660,7 +694,7 @@ fun SettingsMoreScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           GlassOutlinedButton(text = "Close", onClick = { showPrivacyDialog = false }, modifier = Modifier.weight(1f))
           GlassButton(
-            text = "Update Password",
+            text = "Update",
             onClick = {
               mainViewModel.changePassword(currentPass, newPass) { res ->
                 res.onSuccess {
@@ -689,6 +723,7 @@ fun SettingsMoreScreen(
       ) {
         EmsBrandEmblem(modifier = Modifier.size(64.dp))
         Text("EMS — Education Management System", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary)
+        Text("Version 1.0.1 • Schools, Academies & Colleges", style = MaterialTheme.typography.labelLarge, color = glass.emeraldGlow)
         Text("Happy Institute, Happy Future.", style = MaterialTheme.typography.bodyMedium, color = glass.goldAccent)
         Text("Prepared by Alium Tech", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = glass.cyanGlow)
         Text(

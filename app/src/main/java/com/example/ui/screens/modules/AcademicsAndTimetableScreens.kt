@@ -5,9 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.entity.CourseEntity
 import com.example.data.local.entity.DepartmentProgramEntity
@@ -48,7 +53,7 @@ fun AcademicsModuleScreen(
   onBackClick: () -> Unit,
 ) {
   val glass = EmsThemeTokens.glass
-  val instId = uiState.activeInstitution?.id ?: "inst_school_01"
+  val instId = uiState.activeInstitution?.id ?: ""
 
   var tab by remember { mutableStateOf(initialTab) }
   var query by remember { mutableStateOf("") }
@@ -163,7 +168,7 @@ fun AcademicsModuleScreen(
     var section by remember { mutableStateOf("Section A") }
     var cap by remember { mutableStateOf("40") }
     GlassDialog(onDismissRequest = { showClassDialog = false }, title = "Add Class & Section") {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Column(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         GlassTextField(value = name, onValueChange = { name = it }, label = "Class Name (e.g. Class 12-A)")
         GlassTextField(value = grade, onValueChange = { grade = it }, label = "Level / Batch")
         GlassTextField(value = section, onValueChange = { section = it }, label = "Section Name")
@@ -191,9 +196,9 @@ fun AcademicsModuleScreen(
     var name by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var credits by remember { mutableStateOf("4") }
-    val firstClassId = uiState.classEntities.firstOrNull()?.id ?: "cls_s_10"
+    val firstClassId = uiState.classEntities.firstOrNull()?.id ?: ""
     GlassDialog(onDismissRequest = { showSubjectDialog = false }, title = "Add Subject") {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Column(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         GlassTextField(value = name, onValueChange = { name = it }, label = "Subject Name")
         GlassTextField(value = code, onValueChange = { code = it }, label = "Subject Code")
         GlassTextField(value = credits, onValueChange = { credits = it.filter(Char::isDigit) }, label = "Credit Hours", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
@@ -224,7 +229,7 @@ fun AcademicsModuleScreen(
     var dept by remember { mutableStateOf("Computer Science") }
     var credits by remember { mutableStateOf("3") }
     GlassDialog(onDismissRequest = { showCourseDialog = false }, title = "Add Course") {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Column(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         GlassTextField(value = code, onValueChange = { code = it }, label = "Course Code")
         GlassTextField(value = title, onValueChange = { title = it }, label = "Course Title")
         GlassTextField(value = dept, onValueChange = { dept = it }, label = "Department")
@@ -256,7 +261,7 @@ fun AcademicsModuleScreen(
     var head by remember { mutableStateOf("") }
     var dur by remember { mutableStateOf("4 Years / 8 Semesters") }
     GlassDialog(onDismissRequest = { showDeptDialog = false }, title = "Add Department / Program") {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Column(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         GlassTabBar(items = listOf("Department", "Program", "Semester"), selectedItem = type, labelFor = { it }, onSelect = { type = it })
         GlassTextField(value = name, onValueChange = { name = it }, label = "Name")
         GlassTextField(value = head, onValueChange = { head = it }, label = "Department Head / Coordinator")
@@ -291,7 +296,7 @@ fun TimetableModuleScreen(
   onBackClick: () -> Unit,
 ) {
   val glass = EmsThemeTokens.glass
-  val instId = uiState.activeInstitution?.id ?: "inst_school_01"
+  val instId = uiState.activeInstitution?.id ?: ""
 
   val days = listOf("All", "Mon", "Tue", "Wed", "Thu", "Fri")
   var selectedDay by remember { mutableStateOf("All") }
@@ -339,13 +344,20 @@ fun TimetableModuleScreen(
         items(filtered, key = { it.id }) { slot ->
           GlassCard(modifier = Modifier.fillMaxWidth(), glowColor = glass.cyanGlow.copy(alpha = 0.4f), contentPadding = PaddingValues(14.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-              Column(modifier = Modifier.weight(1f)) {
+              Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                  Text(slot.subjectName, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = glass.textPrimary)
+                  Text(
+                    slot.subjectName,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = glass.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                  )
                   StatusPill("${slot.dayOfWeek} • ${slot.timeSlot}", glass.goldAccent)
                 }
-                Text("${slot.className} • ${slot.teacherName}", color = glass.cyanGlow, style = MaterialTheme.typography.bodyMedium)
-                Text("Room: ${slot.roomName}", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall)
+                Text("${slot.className} • ${slot.teacherName}", color = glass.cyanGlow, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Room: ${slot.roomName}", color = glass.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
               }
               RecordActionButtons(
                 onEdit = {
@@ -364,7 +376,7 @@ fun TimetableModuleScreen(
   if (showDialog) {
     var day by remember { mutableStateOf(editing?.dayOfWeek ?: "Mon") }
     var time by remember { mutableStateOf(editing?.timeSlot ?: "08:00 - 09:00") }
-    var cls by remember { mutableStateOf(editing?.className ?: "Class 10-A") }
+    var cls by remember { mutableStateOf(editing?.className ?: uiState.classes.firstOrNull()?.name ?: "") }
     var subj by remember { mutableStateOf(editing?.subjectName ?: "") }
     var teacher by remember { mutableStateOf(editing?.teacherName ?: uiState.teachers.firstOrNull()?.fullName ?: "") }
     var room by remember { mutableStateOf(editing?.roomName ?: "Room 101") }
@@ -373,7 +385,7 @@ fun TimetableModuleScreen(
       onDismissRequest = { showDialog = false },
       title = if (editing == null) "Schedule Period" else "Edit Period",
     ) {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Column(modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         GlassTabBar(items = listOf("Mon", "Tue", "Wed", "Thu", "Fri"), selectedItem = day, labelFor = { it }, onSelect = { day = it })
         GlassTextField(value = time, onValueChange = { time = it }, label = "Time Slot")
         GlassTextField(value = cls, onValueChange = { cls = it }, label = "Class / Section")
